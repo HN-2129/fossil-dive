@@ -1,0 +1,226 @@
+.bc-shell {
+  --bc-surface: #272638;
+  --bc-stroke: #4f4a61;
+  --bc-gold: #ffd269;
+  margin: 0 auto;
+  width: 100%;
+  max-width: 1000px;
+  color: var(--ink, #fff4e7);
+  font-family: var(--jp, system-ui, sans-serif);
+}
+.bc-shell * { box-sizing: border-box; }
+.bc-shell button, .bc-shell select, .bc-shell input { font: inherit; }
+.bc-heading, .bc-command, .bc-roster-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.bc-heading { margin-bottom: 16px; }
+.bc-heading h2 { margin: 0; font-size: clamp(23px, 3.5vw, 33px); line-height: 1.2; }
+.bc-back, .bc-select, .bc-search, .bc-close {
+  min-height: 44px;
+  color: #e6e0ee;
+  background: #242333;
+  border: 1px solid var(--bc-stroke);
+  border-radius: 7px;
+}
+.bc-back { padding: 0 16px; font-weight: 700; }
+.bc-shell :focus-visible { outline: 3px solid #f4ce72; outline-offset: 2px; }
+.bc-party {
+  position: sticky; top: 0; z-index: 2;
+  padding: 12px;
+  background: #242334;
+  border: 1px solid var(--bc-stroke);
+  border-radius: 10px;
+  box-shadow: 0 4px 0 #0d0d18ab;
+}
+.bc-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.bc-slot {
+  position: relative; display: grid;
+  grid-template-columns: minmax(50px, 34%) minmax(0, 1fr);
+  grid-template-rows: auto auto; align-items: center; align-content: center; justify-items: start;
+  min-width: 0; min-height: 67px; padding: 8px;
+  column-gap: 9px; row-gap: 2px;
+  border: 1px solid #534e63; border-radius: 7px; background: #302e42; color: #f8efdf; text-align: left;
+}
+.bc-slot[aria-pressed="true"] {
+  border-color: var(--bc-gold); background: #403645; box-shadow: inset 3px 0 var(--bc-gold);
+}
+.bc-slot .bc-sprite { grid-column: 1; grid-row: 1 / 3; height: 50px; }
+.bc-slot-label { grid-column: 2; grid-row: 1; color: #bfb7cc; font-size: .8rem; font-weight: 750; }
+.bc-slot[aria-pressed="true"] .bc-slot-label { color: #ffdf8f; }
+.bc-slot-name { grid-column: 2; overflow-wrap: anywhere; font-size: clamp(.88rem, 1.5vw, 1.06rem); line-height: 1.25; }
+.bc-command { margin-top: 10px; }
+.bc-helper { display: flex; align-items: center; gap: 7px; margin: 0; color: #d5cddb; font-size: .9rem; }
+.bc-helper b { color: #ffda85; }
+.bc-confirm {
+  padding: 7px 22px; min-height: 44px;
+  border: 1px solid #ffe5a2; border-radius: 7px; background: #ffd269; color: #33232c;
+  box-shadow: 0 3px 0 #8b5c34; font-weight: 850 !important;
+}
+.bc-confirm:hover { background: #ffe294; }
+.bc-filters { display: grid; grid-template-columns: minmax(11rem, 1fr) auto auto; gap: 8px; margin-top: 18px; }
+.bc-select { padding: 5px 9px; width: 100%; cursor: pointer; }
+.bc-search { min-width: 0; padding: 8px 12px; color: #f9f1e4; }
+.bc-search::placeholder { color: #b2aabc; }
+.bc-roster-head { justify-content: flex-start; margin: 19px 0 10px; }
+.bc-roster-head h3 { margin: 0; font-size: 1.06rem; }
+.bc-count { color: #beb7cc; font: 650 .8rem/1.5 var(--jp, sans-serif); }
+.bc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 9px; }
+.bc-card {
+  min-width: 0; display: grid; grid-template-rows: auto 1fr;
+  padding: 0; overflow: hidden; text-align: left; color: #fff4e5; background: #252434;
+  border: 1px solid #4e475d; border-radius: 8px; box-shadow: 0 2px 0 #100e1a;
+}
+.bc-card:hover, .bc-back:hover, .bc-slot:hover { border-color: #e6bf79; }
+.bc-figure, .bc-detail-art {
+  --tint: #304746;
+  position: relative; display: grid; place-items: center; overflow: hidden;
+  background-color: var(--tint);
+  background-image: radial-gradient(ellipse at 45% 80%, #dbebc413, transparent 65%), radial-gradient(#efe3c21c .8px, transparent 1px);
+  background-size: auto, 9px 9px;
+}
+.bc-card[data-era="precambrian"] .bc-figure, .bc-detail-art[data-era="precambrian"] { --tint: #384954; }
+.bc-card[data-era="paleozoic"] .bc-figure, .bc-detail-art[data-era="paleozoic"] { --tint: #284b4a; }
+.bc-card[data-era="mesozoic"] .bc-figure, .bc-detail-art[data-era="mesozoic"] { --tint: #514147; }
+.bc-card[data-era="cenozoic"] .bc-figure, .bc-detail-art[data-era="cenozoic"] { --tint: #504a38; }
+.bc-card[data-era="environment"] .bc-figure, .bc-detail-art[data-era="environment"] { --tint: #414056; }
+.bc-figure { width: 100%; height: 87px; padding: 8px 9px; }
+.bc-card-marks { position: absolute; top: 4px; right: 4px; max-width: calc(100% - 8px); display: flex; }
+.bc-card-marks .fossil-marks { justify-content: flex-end; }
+.bc-sprite { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; image-rendering: pixelated; }
+.bc-equipped {
+  position: absolute; left: 4px; top: 4px; border: 1px solid #a98d54; border-radius: 3px;
+  padding: 1px 4px; color: #ffe69b; background: #252134ec; font-weight: 750; font-size: .72rem;
+}
+.bc-card-body { display: flex; flex-direction: column; justify-content: center; gap: 3px; min-height: 54px; padding: 8px 9px; }
+.bc-card-body strong { font-size: .98rem; line-height: 1.3; overflow-wrap: anywhere; }
+.bc-card-body small { color: #c8c0d1; font-size: .78rem; line-height: 1.35; }
+.bc-empty { text-align: center; padding: 20px 0; color: #cfc9d6; }
+.bc-shell .bc-detail {
+  width: min(390px, calc(100% - 28px)); max-height: calc(100dvh - 36px); overflow-y: auto; padding: 0;
+  color: #f8f1e8; background: var(--bc-surface); border: 1px solid #786b82; border-radius: 12px;
+  box-shadow: 0 18px 80px #090811cc;
+}
+.bc-detail::backdrop { background: #090911ba; }
+.bc-detail-body { padding: 16px; position: relative; }
+.bc-detail-art { height: clamp(100px, 27vh, 190px); padding: 15px; border: 1px solid #6a6274; border-radius: 7px; }
+.bc-close {
+  position: absolute;z-index: 1;top: 20px;right: 20px;
+  width: 44px; min-height: 44px; padding: 0; font-size: 1.4rem !important; color: white; background: #231e30eb;
+}
+.bc-detail h3 { line-height: 1.35; font-size: 1.45rem; margin: 13px 0 4px; }
+.bc-detail-tags { color: #ffe099; margin: 0 0 11px; font-weight: 750; }
+.bc-detail-tags:empty { display: none; }
+.bc-data-row { display: grid; grid-template-columns: 7em 1fr; gap: 7px; margin: 7px 0; font-size: .875rem; }
+.bc-data-row b { color: #c5bcca; }
+.bc-detail-note { margin: 11px 0 0; line-height: 1.6; }
+
+@media (max-width: 630px) {
+  .bc-party { padding: 8px; }
+  .bc-slots { gap: 5px; }
+  .bc-slot { grid-template-columns: minmax(0, 1fr); grid-template-rows: 37px auto; justify-items: center; padding: 4px 3px; min-height: 65px; text-align: center; }
+  .bc-slot .bc-sprite { grid-column: 1; grid-row: 1; width: 70%; max-width: 64px; height: 35px; }
+  .bc-slot-label { grid-column: 1; grid-row: 1; align-self: start; justify-self: start; z-index: 1; padding: 0 3px; color: #e2dbe9; background: #262235d9; border-radius: 3px; font-size: .7rem; }
+  .bc-slot-name { grid-column: 1; grid-row: 2; font-size: .83rem; }
+  .bc-slot[aria-pressed="true"] { box-shadow: inset 0 -2px var(--bc-gold); }
+  .bc-command { margin-top: 7px; gap: 5px; }
+  .bc-helper { gap: 3px; font-size: .8rem; }
+  .bc-confirm { padding: 5px 11px; font-size: .86rem !important; }
+  .bc-filters { grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 14px; }
+  .bc-search { grid-column: 1 / -1; }
+  .bc-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .bc-figure { height: clamp(55px, 16vw, 87px); padding: 5px; }
+  .bc-card-body { padding: 6px; min-height: 48px; }
+  .bc-card-body strong { font-size: .86rem; }
+  .bc-card-body small { font-size: .74rem; }
+  .bc-heading { margin-bottom: 10px; }
+}
+@media (max-width: 360px) {
+  .bc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-height: 480px) {
+  .bc-party { position: static; }
+}
+.bc-slot-name, .bc-card-body strong { text-wrap: balance; }
+
+/* Fossils sit alongside the intervals in which they are documented. */
+.bc-book .bc-heading{margin-bottom:9px}
+.bc-book .bc-filters{margin-top:0}
+.bc-book .bc-roster-head{margin:12px 0 7px}
+.bc-atlas{display:grid;gap:4px}
+.bc-atlas[hidden],.bc-empty[hidden]{display:none}
+.bc-atlas-row{
+  --bc-era:#abb3c1;--bc-fill:#34333e;
+  display:grid;grid-template-columns:clamp(100px,15%,148px) minmax(0,1fr);
+  align-items:stretch;min-width:0;border:1px solid #534e60;border-radius:6px;
+  background:linear-gradient(95deg,var(--bc-fill),#272535 65%);overflow:hidden;
+}
+.bc-atlas-row[data-era=precambrian]{--bc-era:#bfa6da;--bc-fill:#43374f}
+.bc-atlas-row[data-era=paleozoic]{--bc-era:#82c8ae;--bc-fill:#25463d}
+.bc-atlas-row[data-era=mesozoic]{--bc-era:#e4bc85;--bc-fill:#4e402f}
+.bc-atlas-row[data-era=cenozoic]{--bc-era:#d1a3bb;--bc-fill:#4b3443}
+.bc-atlas-row[data-era=environment]{margin-top:6px;border-style:dashed}
+.bc-interval{
+  position:relative;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
+  gap:4px;margin:0;padding:5px 8px 5px 12px;font-size:clamp(12px,1.5vw,16px);
+  line-height:1.2;color:#f4ecf6;background:var(--bc-fill);border-left:5px solid var(--bc-era);
+}
+.bc-atlas-row[data-era=environment] .bc-interval{border-left-color:transparent}
+.bc-interval-label,.bc-zoom{white-space:nowrap}
+.bc-book .bc-zoom{
+  display:inline-flex;align-items:center;gap:3px;border:0;padding:3px 0;
+  color:inherit;background:none;cursor:zoom-in;text-align:left;font-weight:750
+}
+.bc-zoom:after{content:"⤢";font-size:13px;color:var(--bc-era)}
+.bc-dates{color:#ebe6ef;font-size:11px;font-weight:500}
+.bc-gallery-strip{
+  display:grid;grid-auto-flow:column;
+  grid-auto-columns:clamp(84px,14%,106px);gap:1px;align-items:stretch;
+  min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;overflow-anchor:none;
+  scrollbar-width:thin;scrollbar-color:#777384 #272535
+}
+.bc-gallery-strip[data-overflow="true"]{padding-bottom:13px}
+.bc-gallery-strip::-webkit-scrollbar{height:6px}
+.bc-book .bc-gallery-strip .bc-card{
+  display:grid;grid-template-rows:1fr auto;min-width:0;padding:2px 2px 4px;
+  background:transparent;border:1px solid transparent;box-shadow:none;border-radius:5px;text-align:center
+}
+.bc-book .bc-gallery-strip .bc-card:is(:hover,:focus-visible){background:#ffffff0c;border-color:var(--bc-era)}
+.bc-gallery-strip .bc-card:focus-visible,.bc-atlas-row :focus-visible{outline-offset:-2px}
+.bc-book .bc-gallery-strip .bc-figure{height:clamp(41px,6.7dvh,67px);padding:2px 5px;background:none}
+.bc-book .bc-gallery-strip .bc-card-body{display:grid;place-items:center;min-height:0;padding:0}
+.bc-book .bc-gallery-strip .bc-card-body strong{font-size:clamp(11px,1.2vw,14px);line-height:1.14}
+.bc-gallery-strip .bc-card-marks{top:0;right:0}
+.bc-gallery-strip .fossil-mark{font-size:9px;padding:1px 2px;background:#292735ed}
+.bc-gallery-strip .fossil-mark.short-mark{background:#3c311de8}
+.bc-book .bc-gallery-strip .short-mark>span{display:none}
+.bc-book .bc-gallery-strip .bc-card-marks .fossil-marks{flex-flow:row nowrap;gap:2px}
+.bc-no-record{align-self:center;padding:4px;text-align:center;color:#a9a1af}
+@media(max-width:650px){
+  .bc-atlas-row{grid-template-columns:94px minmax(0,1fr)}
+  .bc-interval{border-left-width:3px;padding:4px;font-size:12px}
+  .bc-zoom:after{display:none}
+  .bc-dates{font-size:9px}
+  .bc-book .bc-roster-head{gap:5px}
+  .bc-book .bc-gallery-strip .bc-card-body strong{font-size:11px}
+  .bc-book .bc-gallery-strip .bc-card-marks .fossil-marks{gap:1px}
+  .bc-book .bc-gallery-strip .short-mark{padding:1px}
+}
+@media(max-width:355px){
+  .bc-atlas-row{grid-template-columns:86px minmax(0,1fr)}
+  .bc-interval{font-size:11px}
+}
+@media(max-height:700px){
+  .bc-book .bc-roster-head{margin:4px 0}
+  .bc-book .bc-gallery-strip .bc-figure{height:clamp(32px,6.2dvh,44px)}
+}
+@media(orientation:landscape) and (max-height:480px){
+  .bc-atlas{gap:2px}
+  .bc-gallery-strip{grid-auto-columns:106px}
+  .bc-atlas-row{grid-template-columns:110px minmax(0,1fr)}
+  .bc-book .bc-gallery-strip .bc-card{grid-template-columns:minmax(23px,32%) minmax(0,1fr);grid-template-rows:1fr;align-items:center;padding:1px}
+  .bc-book .bc-gallery-strip .bc-figure{height:30px;padding:1px}
+  .bc-book .bc-gallery-strip .bc-card-body strong{font-size:10px}
+  .bc-gallery-strip .fossil-mark>span{display:none}
+  .bc-atlas-row[data-era=environment]{margin-top:2px}
+}
+.bc-book .bc-play,.bc-book .bc-all-eras{min-height:29px;padding:2px 8px;font-size:12px;white-space:nowrap}
+.bc-book .bc-play,.bc-play[hidden]+.bc-all-eras{margin-inline-start:auto}
+.bc-play[hidden],.bc-all-eras[hidden]{display:none}
