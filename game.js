@@ -59,30 +59,104 @@
     if(pagesEdition)modes.push(['team','1台で対戦','交代で対戦']);
     else modes.push(['net','対戦','部屋番号で合流']);
     main.innerHTML='<section class="landing"><div class="title-stage"><div class="title-bg" style="'+bg('arena-meso-land')+'"></div><div class="title-bg cold" style="'+bg('arena-paleo-sea')+'"></div><div class="seam"></div>'+img('trilobite','title-actor t1')+img('dino','title-actor t2')+'<h2 class="arcade-title">化石<span>大乱闘</span><small class="prototype-bubble">試作版！</small></h2></div>'+
+      '<button type="button" id="tutorial" class="home-tutorial">'+icon('guide')+'チュートリアル</button>'+
       '<div class="menu-block"><h2 class="menu-heading">'+icon('team')+'モードを選ぶ</h2><div class="mode-grid">'+
       modes.map(([k,n,h])=>'<button class="mode-btn m-'+k+'" data-mode="'+k+'">'+icon(k)+'<span><strong>'+n+'</strong><small>'+h+'</small></span></button>').join('')+
-      '</div></div><div class="home-foot"><button id="tutorial" class="subbtn">'+icon('guide')+'チュートリアル</button>'+(local||room||game||opener?'<button class="subbtn resume" id="resume">'+(game&&game.winner!==null&&!D.needsSudden(game)?'結果を見る':'対戦に戻る')+'</button>':'')+'</div></section>';
+      '</div></div>'+(local||room||game||opener?'<div class="home-foot"><button class="subbtn resume" id="resume">'+(game&&game.winner!==null&&!D.needsSudden(game)?'結果を見る':'対戦に戻る')+'</button></div>':'')+'</section>';
     main.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>begin(b.dataset.mode==='net'?'online':b.dataset.mode));
-    $('tutorial').onclick=()=>tutorial(0);if($('resume'))$('resume').onclick=resume;
+    $('tutorial').onclick=startPractice;if($('resume'))$('resume').onclick=resume;
+  }
+  function startPractice(){
+    change('practice');
+    const field='neogene:陸',enemy=['trilobite','dino','ammonite'];
+    const shuffled=S.draft(seed(),{count:Object.keys(R.cards).length}).pool;
+    const pool=shuffled.filter(id=>id!=='nummulite'&&
+      D.affinity(id,D.homeField(id,field)).bonus>D.affinity(id,field).bonus).slice(0,5);
+    pool.splice(seed()%6,0,'nummulite');
+    main.innerHTML='<section class="practice"><header class="practice-head"><span id="practice-step"></span><button class="text-btn" id="leave-practice">練習を終了</button></header>'+
+      '<p class="practice-prompt" id="practice-prompt" tabindex="-1"></p><div id="practice-stage"></div></section>';
+    const stage=$('practice-stage');
+    $('leave-practice').onclick=home;
+    function prompt(step,text){
+      $('practice-step').textContent='模擬戦　'+step+' / 5';
+      const line=$('practice-prompt');line.textContent=text;line.focus({preventScroll:true});
+    }
+    prompt(1,'6枚から好きな3体を選び、「チームを確定」を押そう。本戦は相手の3体を先に倒せば勝ち。');
+    F.draft(stage,{pool},[],{cancel:home,confirm:team=>{
+      prompt(2,'最初の地層を見て、先発を1体選ぼう。カードの「＋」は今の地層で増える攻撃力。');
+      F.draft(stage,{pool:team,field},[],{cancel:home,choose:id=>{
+        const duel=D.create({teams:[S.withLead(team,id),enemy],field,seed:1});
+        practiceTurn(duel,false);
+      }});
+    }});
+
+    function practiceTurn(duel,changing){
+      const first=duel.turn===1,done=duel.turn>2;
+      const move=first?'normal':'rush';
+      const lead=duel.teams[0][0],destination=S.field(D.homeField(lead,field)).name;
+      if(done){
+        const hit=duel.last;
+        const base=duel.rules.baseAttack+duel.rules.rushBonus;
+        prompt(5,R.cards[lead].name+'は'+destination+'で、猛攻'+base+'＋地層ボーナス'+(hit.power[0]-base)+'＝'+hit.attackDamage[1]+'ダメージ！');
+      }else if(first)prompt(3,'「通常」で攻撃しよう。地層ゲージが1つたまる。');
+      else prompt(4,changing?'次は「猛攻」！　得意な地層で攻撃しよう。':'地層ゲージが満タン！　金色の「地層変更」で、★の'+destination+'を選ぼう。');
+      F.board(stage,{game:duel,side:0,slot:0,shift:changing,locked:done,animating:done,label:'模擬戦',
+        matchHistory:[S.historyRound(duel)]},{
+        change:()=>practiceTurn(duel,!changing),act:stance=>{
+          const player={slot:0,stance,shift:changing};
+          const cpu={slot:0,stance:'normal',shift:false};
+          const updated=D.resolve(duel,[player,cpu]);
+          practiceTurn(updated,false);
+          if(changing)$('arena').classList.add('changing-field');
+          showHits(updated.last,updated,0);
+          note(changing?[330,494,660]:[180,96]);
+        },explain:openDialog,quit:home
+      });
+      if(done){
+        stage.querySelector('.duel-input').innerHTML='<p class="practice-summary">自分の化石の「得意な時代」に変えて、相手のウラをかけ！</p>'+
+          '<button class="action" id="practice-finish">ホームに戻る</button>';
+        $('practice-finish').onclick=home;
+      }else{
+        stage.querySelectorAll('[data-stance]').forEach(button=>{
+          button.disabled=button.dataset.stance!==move||(!first&&!changing);
+        });
+        stage.querySelector(first||changing?'[data-stance="'+move+'"]':'#shift').classList.add('practice-target');
+      }
+    }
   }
   function tutorial(step){
     const steps=[
-      ['6枚から3体を選ぶ','初期地層を見てから、3体の中から先発を選んで確定。戦場には1体ずつ出る。相手の3体を先に倒そう。','dino','trilobite','arena-meso-land'],
-      ['次の一手を同時に出す','通常は1ダメージ、地層ゲージ＋1。猛攻は2ダメージ、地層ゲージ±0。守ると1回のダメージを1に抑え、地層ゲージ＋1。連続では守れない。交代したいときは、先に控えをタップ。その攻撃は半分になる。','trilobite','ammonite','arena-paleo-sea'],
-      ['得意な地層に持ち込む','年表の金色が「得意な時代」。カヘイ石は古第三紀で攻撃に＋3。ほかの地層は、年代が合うか、代と環境が両方合えば＋2。年代未特定のカードは環境が合えば＋2。','vicarya','nummulite','arena-ceno-sea'],
-      ['地層を動かす','本戦では地層ゲージを2使い、通常か猛攻と一緒に地層変更。両者が同時に変えると地層は動かず、地層ゲージは双方とも残り1。大量絶滅の境界を越えると、半分の確率で絶滅ショック！　変えた側は1ダメージ、相手は2。相手が「守る」を選ぶと1。','nummulite','trilobite','arena-ceno-land']
+      ['チームを組む',
+        '<p>ランダムな6枚から好きな3体を選ぼう。相手の3体を先に倒せば勝ち。</p>'+
+        '<p class="guide-example"><span>3 / 3</span> → <strong>チームを確定</strong></p>'],
+      ['先発を選ぶ',
+        '<p>最初の地層を見て、最初に戦う1体を選ぼう。カード名の横の「＋2」は、この地層で攻撃力が2上がる印。</p>'+
+        '<p class="guide-example"><span>カンブリア紀の海</span><span>三葉虫 <b>＋2</b></span> → <strong>先発を確定</strong></p>'],
+      ['行動を選ぶ',
+        '<p>毎ターン、どちらも1つ選ぶ。お互いが決めたら同時に結果が出る。</p>'+
+        '<dl class="guide-actions"><dt>通常</dt><dd>基本1ダメージ。地層ゲージ＋1</dd>'+
+        '<dt>猛攻</dt><dd>基本2ダメージ。地層ゲージ±0</dd>'+
+        '<dt>守る</dt><dd>被ダメージを1回につき1に抑える。地層ゲージ＋1</dd></dl>'],
+      ['得意な地層で攻める',
+        '<p>地層ゲージが2になったら、金色の「地層変更」を押そう。★が変更先。そのあと「通常」か「猛攻」を選ぶ。</p>'+
+        '<p class="guide-example"><strong class="guide-shift">地層変更</strong> → <strong>猛攻</strong></p>'+
+        '<p>カヘイ石なら、古第三紀の海で<br><b>猛攻2＋地層ボーナス3＝攻撃力5</b>。</p>'],
+      ['まとめ',
+        '<p><strong>自分の化石の「得意な時代」に変えて、相手のウラをかけ！</strong></p>']
     ];
-    const [head,body,a,b,scene]=steps[step];
+    const [head,content]=steps[step];
     const colors=step===0?'<details class="color-help"><summary>色の見方</summary><ul><li class="key-own">自分</li><li class="key-rival">相手</li><li class="key-field">地層ゲージ・地層ボーナス</li><li class="key-shock">絶滅境界の通過</li><li class="key-study">地学の用語・地質時代の名前</li></ul></details>':'';
-    const marks=step===2?'<details class="color-help"><summary>カードの印</summary><div class="mark-key">'+
+    const marks=step===1?'<details class="color-help"><summary>カードの印</summary><div class="mark-key">'+
       F.fossilMarks(R.cards.crinoid,{full:true})+'<span>地層ができた時代の手がかり</span>'+
-      F.fossilMarks(R.cards.reefcoral,{full:true})+'<span>当時の環境がわかる</span>'+
-      F.fossilMarks(R.cards.human,{full:true})+'<span>金色の時代に出ると攻撃に合計＋3</span></div><p>示準・示相の印がないカードには、植物の上陸を伝えるクックソニアや、昆虫の体が残る例のこはくがある。</p></details>':'';
-    const tactic=step===3?'<details class="color-help"><summary>勝ち筋の例</summary><p>本戦。新第三紀の陸で、自分はカヘイ石、相手は三葉虫。相手が猛攻を続けたら…</p><ol><li>通常で1ダメージ。地層ゲージが2になる。</li><li>古第三紀の海に変えながら猛攻。得意な時代で、2＋3＝5ダメージ。</li><li>次の通常は4ダメージ。残りHP3の三葉虫を倒せる。</li></ol></details>':'';
-    openDialog('<div class="step-top">'+(step+1)+' / '+steps.length+'</div><h2>'+head+'</h2><div class="tutor-stage" style="'+bg(scene)+'">'+img(a)+img(b)+'</div><p>'+body+'</p>'+colors+marks+tactic+'<div class="guide-controls">'+(step?'<button class="subbtn" id="prev-step">戻る</button>':'<span></span>')+'<button class="action" id="next-step">'+(step===steps.length-1?'わかった':'次へ')+'</button></div>');
+      F.fossilMarks(R.cards.reefcoral,{full:true})+'<span>当時の環境の手がかり</span>'+
+      F.fossilMarks(R.cards.human,{full:true})+'<span>金色の時代なら攻撃に＋3</span></div></details>':'';
+    const swapping=step===2?'<details class="color-help"><summary>交代と「守る」</summary><p>交代は、控えのカードを押してから行動を選ぶ。そのターンの攻撃は半分。「守る」は2ターン続けて使えない。</p></details>':'';
+    const shifts=step===3?'<details class="color-help"><summary>同時に地層を変えたら？</summary><p>本戦では元の地層で攻撃し、お互いのゲージが1残る。</p></details>'+
+      '<details class="color-help"><summary>絶滅の境界を越えたら？</summary><p>本戦では半分の確率で絶滅ショック。地層を変えた側に1、相手に2ダメージ。「守る」なら1に抑えられる。</p></details>':'';
+    openDialog('<div class="step-top">'+(step+1)+' / '+steps.length+'</div><h2>'+head+'</h2>'+content+colors+marks+swapping+shifts+'<div class="guide-controls">'+(step?'<button class="subbtn" id="prev-step">戻る</button>':'<span></span>')+'<button class="action" id="next-step">'+(step===steps.length-1?'わかった':'次へ')+'</button></div>');
     if($('prev-step'))$('prev-step').onclick=()=>tutorial(step-1);$('next-step').onclick=()=>step===steps.length-1?dialog.close():tutorial(step+1);
   }
-  $('help').onclick=()=>tutorial(0);
+  $('help').onclick=()=>page==='home'?startPractice():tutorial(0);
   $('home-nav').onclick=()=>{if(busy)return;home();};
   $('book-nav').onclick=()=>{if(busy)return;const previous=page;change('book');window.BrawlCollection.open(main,{mode:'book',onCancel:()=>['battle','waiting','opener','sudden'].includes(previous)?resume():home()});};
   function resume(){if(local){localGate();}else if(room){change('waiting');waiting();poll();}else if(opener){showSelection(true);}else if(D.needsSudden(game)){showSudden();}else if(game){change('battle');resetOrders();battle();}else home();}
@@ -344,17 +418,20 @@
     });
   }
   function battleSideName(s){return local?playerName(s):s===side?'自分':'相手';}
-  function strike(e){
+  function showHits(e,battleGame,playerSide){
     for(const s of [0,1]){
       const node=$('fighter-'+s),guard=e.actions[s].stance==='guard';
       node.classList.add(guard?'bracing':'striking');
-      if(!guard&&D.affinity(game.teams[s][e.contestants[s]],e.field,game.rules).bonus)node.classList.add('charged-hit');
+      if(!guard&&D.affinity(battleGame.teams[s][e.contestants[s]],e.field,battleGame.rules).bonus)node.classList.add('charged-hit');
       if(e.damage[s]){
         const hit=document.createElement('span');
-        hit.className='hit-number'+(s===side?' enemy':'');hit.textContent='−'+e.damage[s];node.append(hit);
+        hit.className='hit-number'+(s===playerSide?' enemy':'');hit.textContent='−'+e.damage[s];node.append(hit);
         node.classList.add('takes-hit');
       }
     }
+  }
+  function strike(e){
+    showHits(e,game,side);
     const change=e.collision?'両者が地層変更。地層はそのまま。':e.prioritySide!=null?battleSideName(e.prioritySide)+'の「通常」で地層変更が通った。':'';
     ann(change+'ターン'+e.turn+'。'+battleSideName(side)+'に'+e.damage[side]+'、'+battleSideName(1-side)+'に'+e.damage[1-side]+'ダメージ。');
   }
