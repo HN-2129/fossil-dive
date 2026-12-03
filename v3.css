@@ -239,7 +239,12 @@ img[data-portrait=trilobite]{rotate:-29deg}
 .era-title{white-space:nowrap;text-align:center;font-size:clamp(10px,2vw,13px);font-weight:800;line-height:20px}
 .overview-rail{height:4px;position:relative;background:var(--stratum)}
 .overview-route,.map-current,.map-other{position:absolute;display:block}
-.overview-route{height:4px;background:#ffe094}
+.overview-route{
+  top:-1px;height:6px;background:#ffcf55;
+  border-block:1px solid #835b22;box-shadow:0 0 3px #ffcf556b;pointer-events:none;
+}
+.age-step > .overview-route{top:-4px;height:4px}
+.age-step > i{z-index:1}
 .map-current,.map-other{top:50%;transform:translate(-50%,-50%) rotate(45deg);width:8px;height:8px;background:#ffda77;border:1px solid #463354;z-index:1}
 .map-other{width:7px;height:7px;background:#493951;border-color:#ffd77a}
 .shock-key{position:absolute;left:2px;top:32px;font-size:10px;color:#ddd0c9;z-index:1}
@@ -355,7 +360,7 @@ img[data-portrait=trilobite]{rotate:-29deg}
 .duel-input .battle-cmd:not(:disabled):active{background:#464551;border-color:var(--selection)}
 .boost-chip,.field-order button b .glyph,.rival-gauge b{color:var(--field-energy)}
 .field-order .gauge-pips .full,.rival-gauge .gauge-pips .full{background:var(--field-energy)}
-.board2 .field-kicker i,.overview-route{background:var(--selection)}
+.board2 .field-kicker i{background:var(--selection)}
 .map-other,.age-step.was-here>i{width:7px;height:7px;background:#35333d;border:1px solid var(--selection);border-radius:50%}
 .age-step.is-here,.age-step.is-next{background:#474651}
 .map-current,.map-target,.age-step.is-here>i,.age-step.is-next>i{width:16px;height:12px;background:none;border:0;box-shadow:none;pointer-events:none}
@@ -364,7 +369,7 @@ img[data-portrait=trilobite]{rotate:-29deg}
 .age-step.is-here>i,.age-step.is-next>i{top:-7px;transform:none}
 .age-step.is-here.is-next>i{display:flex;width:27px}
 .current-pointer,.target-pointer{display:block;width:100%;height:100%;min-width:0;fill:white;stroke:#211d29;stroke-width:1.4;stroke-linejoin:round}
-.target-pointer{transform:scale(1.16);fill:#ffd052;stroke:#312a37;stroke-width:1.5;filter:drop-shadow(0 1px 1px #211d29)}
+.target-pointer{transform:scale(1.3);fill:#ffd052;stroke:#312a37;stroke-width:1.5;filter:drop-shadow(0 1px 1px #211d29)}
 .age-step.is-next{outline-color:var(--selection)}
 .shock-burst{border:0;cursor:pointer;color:#e7ddd6;background:#574c48}
 .shock-burst.is-forecast{background:#8a472c;color:#fff3e9}
@@ -422,7 +427,7 @@ img[data-portrait=trilobite]{rotate:-29deg}
   .duel-input .battle-cmd{min-height:43px}.benchbtn>.card-health{margin-top:0}
   .draft-screen .draft-pic{height:clamp(57px,calc((100dvh - 240px)/2),130px)}
 }
-.map-route+.age-overview .overview-route{transform-origin:left;animation:travel-line .42s ease-out}
+.map-route+.age-overview .overview-route{transform-origin:var(--travel-origin);animation:travel-line .42s ease-out}
 @keyframes travel-line{from{opacity:.25;transform:scaleX(.15)}to{opacity:1;transform:scaleX(1)}}
 @media(prefers-reduced-motion:reduce){.map-route+.age-overview .overview-route{animation:none}}
 @media(max-width:360px) and (max-height:620px){
@@ -611,7 +616,7 @@ img[data-portrait=trilobite]{rotate:-29deg}
 .draft-ticks>button{cursor:zoom-in;border:0;box-shadow:inset -1px 0 #26242e}
 .draft-unzoom{cursor:zoom-out}
 @media(min-width:900px) and (min-height:701px){
-  .draft-screen .draft-pic{height:clamp(54px,calc((100dvh - 440px)/5),78px)}
+  .draft-screen .draft-pic{height:clamp(42px,calc((100dvh - 525px)/5),78px)}
   .draft-screen .draft-track{height:12px}
   .draft-screen .draft-id small{font-size:13px}
 }
@@ -1056,12 +1061,8 @@ img[data-portrait=trilobite]{rotate:-29deg}
   font-weight: 800;
 }
 #shift .destination-star {
+  font-size: 1em;
   color: #ffdc64;
   -webkit-text-stroke: 1.8px #664019;
   paint-order: stroke fill;
 }
-#draft-count.lead-hint, .battle-hint {
-  color: #d4ccda;
-  font: 500 12px/1.4 var(--jp);
-}
-.battle-hint { margin: 3px 0 0; text-align: center; }

@@ -18,10 +18,15 @@
     }
     return ranges.map(run=>run.length===1?run[0].name:run[0].name+'～'+run.at(-1).name).join('・');
   }
-  function draft(root,d,selected,{confirm,cancel,choose,waiting=false,message='',leadHint=false}){
+  const selectionPrompts={
+    team:'6枚から好きな3体を選び、「チームを確定」を押そう。本戦は相手の3体を先に倒せば勝ち。',
+    lead:'最初の地層を見て、先発を1体選ぼう。カードの「＋」は今の地層で増える攻撃力。'
+  };
+  function draft(root,d,selected,{confirm,cancel,choose,waiting=false,message='',showPrompt=true}){
     const field=choose?S.field(d.field):null;
     const footer='<div class="draft-bottom"><span id="draft-count" aria-live="polite"></span><button class="action" id="confirm-team" disabled>'+(choose?'先発を確定':'チームを確定')+'</button></div>';
     root.innerHTML='<section class="draft-screen"><div class="draft-head"><h2>'+(choose?'先発を選ぶ':'3体を選ぶ')+'</h2><button id="back-draft" class="subbtn">'+(choose?'対戦を終了':'戻る')+'</button></div>'+
+      (showPrompt&&!waiting?'<p class="practice-prompt">'+(choose?selectionPrompts.lead:selectionPrompts.team)+'</p>':'')+
       (field?'<div class="sudden-field opener-field">'+scenery(field)+'<small>▼ 初期地層</small><b>'+field.name+'</b></div>':'')+
       '<div class="draft-chrono-head"><b>生息期間</b><span class="draft-target-key"><span class="destination-star" aria-hidden="true">★</span> 地層変更先</span><span class="draft-scope" aria-live="polite"></span><span class="draft-direction">古い → 新しい</span><button type="button" class="draft-unzoom" hidden>全時代に戻る</button></div>'+
       '<div class="draft-axes"></div><div class="draft-grid"></div>'+footer+'<p id="net-status" class="warning" role="status"></p></section>';
@@ -71,8 +76,7 @@
         b.disabled=choose?waiting:(position<0 && selected.length===3);
       }
       const count=root.querySelector('#draft-count');
-      count.classList.toggle('lead-hint',leadHint&&!selected.length);
-      count.textContent=choose?(selected.length?R.cards[selected[0]].name:leadHint?'＋は今の地層で増える攻撃力':''):selected.length+' / 3';
+      count.textContent=choose?(selected.length?R.cards[selected[0]].name:''):selected.length+' / 3';
       root.querySelector('#confirm-team').disabled=waiting||selected.length!==(choose?1:3);
     }
     for(const id of d.pool){
@@ -223,7 +227,7 @@
   }
   function chooseFossil(root,{round=0,field,pool,selected,leadSelection=[],waiting,message,matchHistory=[],side=0,localPlayers=false},{choose,quit,explain}){
     if(!round){
-      draft(root,{field,pool},selected==null?leadSelection:[selected],{choose,cancel:quit,waiting:waiting||selected!=null,message,leadHint:!waiting&&selected==null});
+      draft(root,{field,pool},selected==null?leadSelection:[selected],{choose,cancel:quit,waiting:waiting||selected!=null,message});
       return;
     }
     const place=S.field(field),locked=waiting||selected!=null;
@@ -287,6 +291,12 @@
     }
     const point=field=>phases.findIndex(p=>p.phase===phaseOf(field))+.5;
     const origin=point(start),destination=point(end),hereAt=point(current);
+    function routeSegment(first,count){
+      const lo=Math.max(first,Math.min(origin,destination));
+      const hi=Math.min(first+count,Math.max(origin,destination));
+      if(hi<=lo)return '';
+      return '<span class="overview-route" aria-hidden="true" style="left:'+100*(lo-first)/count+'%;width:'+100*(hi-lo)/count+'%;--travel-origin:'+(destination<origin?'right':'left')+'"></span>';
+    }
     const currentPointer='<svg class="current-pointer" viewBox="0 0 16 12" aria-hidden="true"><path d="M1.5 1.5h13L8 10.5Z"/></svg>';
     const targetPointer='<svg class="target-pointer" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 1 3.2 6.8 7.5 1-5.5 5.4 1.4 7.5-6.6-3.6-6.6 3.6 1.4-7.5L1.3 8.8l7.5-1z"/></svg>';
     const samePhase=preview&&destination===hereAt;
@@ -294,8 +304,6 @@
     for(const [k,e] of Object.entries(R.eras)){
       const group=phases.filter(p=>p.eraKey===k),first=phases.indexOf(group[0]),last=first+group.length;
       const percent=n=>(n-first)*100/group.length;
-      const lo=Math.max(first,Math.min(origin,destination)),hi=Math.min(last,Math.max(origin,destination));
-      const route=hi>lo?'<i class="overview-route" style="left:'+percent(lo)+'%;width:'+(hi-lo)*100/group.length+'%"></i>':'';
       const mark=(at,cls,name,symbol='')=>at>=first&&at<last?'<span class="'+cls+(samePhase?' paired-pointer':'')+'" role="img" aria-label="'+name+'" style="left:'+percent(at)+'%">'+symbol+'</span>':'';
       const otherAt=preview?destination:origin;
       const pins=group.map((p,i)=>{
@@ -303,13 +311,13 @@
         return edge?'<span class="shock-pin" data-edge="'+edge.boundary+'" style="left:'+100*i/group.length+'%">'+burst(edge)+'</span>':'';
       }).join('');
       const selectedEra=(preview?to:current).eraKey===k;
-      overview+='<div class="overview-era age-'+k+(selectedEra?' zoom-source':'')+'" data-era="'+k+'"><button class="era-title" type="button" data-zoom-era="'+k+'" aria-label="'+e.name+'を拡大">'+e.name+'</button>'+lifeBands(group)+'<div class="overview-rail">'+route+mark(hereAt,'map-current','現在地 '+current.name,currentPointer)+
+      overview+='<div class="overview-era age-'+k+(selectedEra?' zoom-source':'')+'" data-era="'+k+'"><button class="era-title" type="button" data-zoom-era="'+k+'" aria-label="'+e.name+'を拡大">'+e.name+'</button>'+lifeBands(group)+'<div class="overview-rail">'+routeSegment(first,group.length)+mark(hereAt,'map-current','現在地 '+current.name,currentPointer)+
         (preview?mark(otherAt,'map-target','変更先 '+end.name,targetPointer):otherAt!==hereAt?mark(otherAt,'map-other','変更前 '+start.name):'')+'</div>'+pins+'</div>';
-      const nodes=group.map(p=>{
+      const nodes=group.map((p,i)=>{
         const here=p.phase===phaseOf(current),before=!preview&&from&&p.phase===phaseOf(from)&&!here;
         const target=preview&&p.phase===phaseOf(to);
         const edge=edgeByPhase.get(p.phase);
-        return '<span class="age-step'+(here?' is-here':'')+(before?' was-here':'')+(target?' is-next':'')+'" data-phase="'+p.phase+'" '+(here?'aria-current="true"':'')+'><i aria-hidden="true">'+(here?currentPointer:'')+(target?targetPointer:'')+'</i><span>'+p.name+'</span>'+lifeBands([p])+
+        return '<span class="age-step'+(here?' is-here':'')+(before?' was-here':'')+(target?' is-next':'')+'" data-phase="'+p.phase+'" '+(here?'aria-current="true"':'')+'>'+routeSegment(first+i,1)+'<i aria-hidden="true">'+(here?currentPointer:'')+(target?targetPointer:'')+'</i><span>'+p.name+'</span>'+lifeBands([p])+
           (edge?'<span class="detail-pin">'+burst(edge)+'</span>':'')+'</span>';
       }).join('');
       bands+='<div class="age-band age-'+k+'"><b>'+e.name+'</b><div>'+nodes+'</div></div>';
@@ -413,7 +421,7 @@
     return '<span class="field-route"><span><small>'+(applied?'変更前':'現在')+'</small> '+from.name+
       '</span><span aria-hidden="true">→</span><span><small>'+(applied?'変更後':'<span class="destination-star" aria-hidden="true">★</span>変更先')+'</small> '+to.name+'</span></span>';
   }
-  function board(root,{game:g,battleHints=false,side,slot,shift,locked,over,roomCode,label,wonByLeave,submitted,feedback,animating,rematchPending,matchHistory=[],localPlayers=false,shared=false},{pick,change,act,quit,finish,rematch,explain,next}){
+  function board(root,{game:g,side,slot,shift,locked,over,roomCode,label,wonByLeave,submitted,feedback,animating,rematchPending,matchHistory=[],localPlayers=false,shared=false},{pick,change,act,quit,finish,rematch,explain,next}){
     const other=1-side,r=g.last,f=S.field(g.currentField),shown=(animating||shared)&&r?r.contestants:g.active;
     const ids=shown.map((slot,i)=>g.teams[i][slot]);
     const aliveSlot=g.hp[side][slot]>0?slot:shown[side];
@@ -428,12 +436,6 @@
     const netLabel=feedback||(submitted?'行動を決定。相手の選択を待っています。':'');
     const swapping=slot!==g.active[side];
     const swapPreview=swapping?'交代後　通常 '+D.attackPower(g,side,slot,key,'normal')+'・猛攻 '+D.attackPower(g,side,slot,key,'rush'):'';
-    let hint='';
-    if(battleHints&&!g.suddenRound&&!locked&&!animating&&!over&&!shared){
-      if(shift)hint='「通常」か「猛攻」を押すと、地層を変えて攻撃。';
-      else if(!swapping&&D.canShift(g,side,aliveSlot)&&(g.log?.at(-2)?.gaugeAfter?.[side]??g.rules.gaugeStart)<max)hint='地層を変えるなら、攻撃より先に「地層変更」。';
-      else if(!swapping&&g.turn===1)hint='お互いが行動を選ぶと、同時に結果が出る。';
-    }
     const commands=['normal','rush','guard'].map(k=>{
       const guard=k==='guard',base=g.rules.baseAttack+(k==='rush'?g.rules.rushBonus:0);
       const cooldown=guard&&r?.actions[side].stance==='guard';
@@ -475,7 +477,7 @@
       (shared&&(!over||advance)?'<div class="local-reveal"><button class="action" id="local-next" '+(animating?'disabled':'')+'>'+'プレイヤー1 · '+(advance?'決勝の1体を選ぶ':'次のターンへ')+'</button></div>':over?'<div class="end-result">'+(wonByLeave!=null?'相手が退出しました。':r?.decision?decisionLabels[r.decision]:r?.turn>=D.turnLimit(g)&&g.hp.every(row=>row.some(Boolean))?'残りの合計HPで判定。':'')+'<div class="result-actions"><button class="action" id="rematch" '+(locked||rematchPending?'disabled':'')+'>'+(rematchPending?'相手の再戦を待っています':'もう一度対戦')+'</button><button class="subbtn" id="finish">ホームに戻る</button></div></div>':
        '<div class="duel-input"><div class="field-order"><div class="field-resource"><span class="gauge-label'+(gauge===max?' gauge-full':'')+'"><span>地層ゲージ</span><span class="gauge-pips" aria-label="'+gauge+'/'+max+'">'+Array.from({length:max},(_,i)=>'<i class="'+(i<gauge?'full':'')+'"></i>').join('')+'</span></span>'+(swapping?'<small class="swap-preview">'+swapPreview+'</small>':'')+'</div>'+
        '<button id="shift" aria-pressed="'+shift+'" '+(locked||!D.canShift(g,side,aliveSlot)?'disabled':'')+'><b>'+glyph('shift')+'地層変更</b>'+(target.key===f.key?'<small>同じ地層</small>':fieldRoute(f,target,false))+'</button></div>'+
-       '<div class="command-grid">'+commands+'</div>'+(hint?'<p class="battle-hint">'+hint+'</p>':'')+'</div>')+
+       '<div class="command-grid">'+commands+'</div></div>')+
       '<div id="net-status" class="warning" role="status"></div>';
     if(localPlayers)localHistory(root,matchHistory,previousLog);
     let zoomEra=(preview?target:f).eraKey;
@@ -534,5 +536,5 @@
       root.querySelector('#shift').onclick=change;
     }
   }
-  window.BrawlFront={draft,chooseFossil,board,localHistory,timeText,sizes,briefEra,boundaryNames,fossilMarks,shockSummary};
+  window.BrawlFront={selectionPrompts,draft,chooseFossil,board,localHistory,timeText,sizes,briefEra,boundaryNames,fossilMarks,shockSummary};
 })();

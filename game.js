@@ -75,10 +75,10 @@
       $('practice-step').textContent='模擬戦　'+step+' / 5';
       const line=$('practice-prompt');line.textContent=text;line.focus({preventScroll:true});
     }
-    prompt(1,'6枚から好きな3体を選び、「チームを確定」を押そう。本戦は相手の3体を先に倒せば勝ち。');
-    F.draft(stage,{pool},[],{cancel:home,confirm:team=>{
-      prompt(2,'最初の地層を見て、先発を1体選ぼう。カードの「＋」は今の地層で増える攻撃力。');
-      F.draft(stage,{pool:team,field},[],{cancel:home,choose:id=>{
+    prompt(1,F.selectionPrompts.team);
+    F.draft(stage,{pool},[],{showPrompt:false,cancel:home,confirm:team=>{
+      prompt(2,F.selectionPrompts.lead);
+      F.draft(stage,{pool:team,field},[],{showPrompt:false,cancel:home,choose:id=>{
         const duel=D.create({teams:[S.withLead(team,id),enemy],field,seed:1});
         practiceTurn(duel,false);
       }});
@@ -372,7 +372,7 @@
     const over=!animating&&(game.winner!==null||room?.phase==='finished');
     if(!over&&!game.hp[side][slot])slot=game.active[side];
     if(over||!D.canShift(game,side,slot))shift=false;
-    F.board(main,{game:display,battleHints:true,side,localPlayers:!!local,shared:local?.phase==='result',matchHistory:matchHistory(),slot:animating?game.last.contestants[side]:slot,shift,locked:busy||!!room?.submitted,over,roomCode:room?.code,
+    F.board(main,{game:display,side,localPlayers:!!local,shared:local?.phase==='result',matchHistory:matchHistory(),slot:animating?game.last.contestants[side]:slot,shift,locked:busy||!!room?.submitted,over,roomCode:room?.code,
       label:local?(local.phase==='result'?'ターン'+game.last.turn+' 結果':'1台で対戦'):mode==='hard'?'ハード':'ふつう',wonByLeave:room?.wonByLeave,submitted:room?.submitted,rematchPending:room?.rematchPending,feedback:notice,animating},{
       pick:i=>{if(!busy&&game.hp[side][i]){slot=slot===i?game.active[side]:i;battle();}},
       next:localNext,change:()=>{shift=!shift;battle();},act,explain:openDialog,quit:confirmExit,rematch,finish:async()=>{if(await leave())home();}
