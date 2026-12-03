@@ -18,12 +18,12 @@
     }
     return ranges.map(run=>run.length===1?run[0].name:run[0].name+'～'+run.at(-1).name).join('・');
   }
-  function draft(root,d,selected,{confirm,cancel,choose,waiting=false,message=''}){
+  function draft(root,d,selected,{confirm,cancel,choose,waiting=false,message='',leadHint=false}){
     const field=choose?S.field(d.field):null;
     const footer='<div class="draft-bottom"><span id="draft-count" aria-live="polite"></span><button class="action" id="confirm-team" disabled>'+(choose?'先発を確定':'チームを確定')+'</button></div>';
     root.innerHTML='<section class="draft-screen"><div class="draft-head"><h2>'+(choose?'先発を選ぶ':'3体を選ぶ')+'</h2><button id="back-draft" class="subbtn">'+(choose?'対戦を終了':'戻る')+'</button></div>'+
       (field?'<div class="sudden-field opener-field">'+scenery(field)+'<small>▼ 初期地層</small><b>'+field.name+'</b></div>':'')+
-      '<div class="draft-chrono-head"><b>生息期間</b><span class="draft-target-key"><span aria-hidden="true">★</span> 地層変更先</span><span class="draft-scope" aria-live="polite"></span><span class="draft-direction">古い → 新しい</span><button type="button" class="draft-unzoom" hidden>全時代に戻る</button></div>'+
+      '<div class="draft-chrono-head"><b>生息期間</b><span class="draft-target-key"><span class="destination-star" aria-hidden="true">★</span> 地層変更先</span><span class="draft-scope" aria-live="polite"></span><span class="draft-direction">古い → 新しい</span><button type="button" class="draft-unzoom" hidden>全時代に戻る</button></div>'+
       '<div class="draft-axes"></div><div class="draft-grid"></div>'+footer+'<p id="net-status" class="warning" role="status"></p></section>';
     root.querySelector('#net-status').textContent=message||(choose&&waiting?'相手の選択を待っています。':'');
     root.querySelector('#back-draft').onclick=cancel;
@@ -70,7 +70,9 @@
         b.querySelector('i').textContent=position>=0?'✓':'';
         b.disabled=choose?waiting:(position<0 && selected.length===3);
       }
-      root.querySelector('#draft-count').textContent=choose?(selected.length?R.cards[selected[0]].name:''):selected.length+' / 3';
+      const count=root.querySelector('#draft-count');
+      count.classList.toggle('lead-hint',leadHint&&!selected.length);
+      count.textContent=choose?(selected.length?R.cards[selected[0]].name:leadHint?'＋は今の地層で増える攻撃力':''):selected.length+' / 3';
       root.querySelector('#confirm-team').disabled=waiting||selected.length!==(choose?1:3);
     }
     for(const id of d.pool){
@@ -83,7 +85,7 @@
       b.classList.toggle('opener-fit',bonus>0);
       const bonusLabel=field?(bonus?chip(id,field.key):'<small>地層＋0</small>'):'';
       b.innerHTML='<div class="draft-pic" data-size="'+size.tier+'">'+img(id)+'<i></i></div><div class="draft-info"><div class="draft-id"><strong>'+c.name+'</strong>'+bonusLabel+'</div>'+ 
-        '<div class="draft-meta">'+fossilMarks(c,{kindName:true})+'<small class="draft-destination"><span aria-hidden="true">★</span> '+destination+'</small></div>'+
+        '<div class="draft-meta">'+fossilMarks(c,{kindName:true})+'<small class="draft-destination"><span class="destination-star" aria-hidden="true">★</span> '+destination+'</small></div>'+
         '<span class="draft-track" aria-hidden="true"'+(!c.periods.length?' hidden':'')+'></span></div>';
       const traits=Array.from(b.querySelectorAll('.fossil-mark'),mark=>mark.getAttribute('aria-label'));
       if(field)traits.push('地層ボーナス＋'+bonus);
@@ -221,7 +223,7 @@
   }
   function chooseFossil(root,{round=0,field,pool,selected,leadSelection=[],waiting,message,matchHistory=[],side=0,localPlayers=false},{choose,quit,explain}){
     if(!round){
-      draft(root,{field,pool},selected==null?leadSelection:[selected],{choose,cancel:quit,waiting:waiting||selected!=null,message});
+      draft(root,{field,pool},selected==null?leadSelection:[selected],{choose,cancel:quit,waiting:waiting||selected!=null,message,leadHint:!waiting&&selected==null});
       return;
     }
     const place=S.field(field),locked=waiting||selected!=null;
@@ -230,12 +232,12 @@
       const bonus=fit.bonus?chip(id,field,undefined,true):'<span class="sudden-no-bonus">地層＋0</span>';
       const target=S.field(D.homeField(id,field)).name;
       return '<button type="button" class="sudden-card'+(fit.bonus?' field-fit':'')+'" data-candidate="'+id+'" aria-pressed="'+picked+'" '+(locked?'disabled':'')+' aria-label="'+card.name+'を選ぶ、地層ボーナス＋'+fit.bonus+'、地層変更先 '+target+'">'+
-        '<span class="sudden-art" data-size="'+sizeOf(card).tier+'">'+img(id)+'</span><strong>'+card.name+'</strong><span class="sudden-bonus">'+bonus+'</span><small class="sudden-home">★ '+target+'</small></button>';
+        '<span class="sudden-art" data-size="'+sizeOf(card).tier+'">'+img(id)+'</span><strong>'+card.name+'</strong><span class="sudden-bonus">'+bonus+'</span><small class="sudden-home"><span class="destination-star" aria-hidden="true">★</span> '+target+'</small></button>';
     }).join('');
     root.innerHTML='<section class="sudden-select" aria-labelledby="sudden-title"><div class="sudden-head"><h2 id="sudden-title">'+suddenTitle(round)+'</h2>'+matchTools()+'</div>'+
       '<div class="sudden-field" style="'+bg(place.art)+'"><small>決勝の地層</small><b>'+place.name+'</b><span>'+place.era+'</span></div>'+
       '<div class="sudden-prompt"><h3>1体を選ぶ</h3><span>HP '+window.BrawlRules.DEFAULTS.suddenHP+'・最大'+window.BrawlRules.DEFAULTS.suddenMaxTurns+'ターン・ダメージ勝負</span></div>'+'<div class="sudden-grid">'+candidates+'</div>'+
-      '<details class="sudden-help"><summary>決勝ルール</summary><p>相手のHPを多く削ると勝ち。同点なら、最後の地層に生息時代が近い化石の勝ち。年代でも決まらなければ抽選。</p><p>地層ゲージは満タンで開始。★はその化石の地層変更先。地層変更後はゲージが1残ります。次のターンに「通常」か「守る」で2に戻ります。地層変更と「守る」は同時に選べません。</p><p>双方が地層変更を選び、片方だけが「通常」なら、その側の変更が通ります。</p><p>絶滅境界を越えると必ず絶滅ショックが起きます。このダメージも得点に含み、変更した側は1ダメージ、相手は2ダメージ。「守る」とショックのダメージも1に抑えられます。</p></details>'+'<p id="net-status" class="warning" role="status"></p></section>';
+      '<details class="sudden-help"><summary>決勝ルール</summary><p>相手のHPを多く削ると勝ち。同点なら、最後の地層に生息時代が近い化石の勝ち。年代でも決まらなければ抽選。</p><p>地層ゲージは満タンで開始。<span class="destination-star" aria-hidden="true">★</span>はその化石の地層変更先。地層変更後はゲージが1残ります。次のターンに「通常」か「守る」で2に戻ります。地層変更と「守る」は同時に選べません。</p><p>双方が地層変更を選び、片方だけが「通常」なら、その側の変更が通ります。</p><p>絶滅境界を越えると必ず絶滅ショックが起きます。このダメージも得点に含み、変更した側は1ダメージ、相手は2ダメージ。「守る」とショックのダメージも1に抑えられます。</p></details>'+'<p id="net-status" class="warning" role="status"></p></section>';
     root.querySelector('#net-status').textContent=message||(selected!=null?'相手の選択を待っています。':'');
     root.querySelector('#battle-history').onclick=()=>explain(matchHistoryPanel(matchHistory,side,localPlayers));
     root.querySelector('#quit').onclick=quit;
@@ -318,7 +320,7 @@
     const chart=(route?'<div class="map-route">'+route+'</div>':'')+'<div class="age-overview"><span class="shock-key" aria-label="ビッグファイブ（5回の大量絶滅）">ビッグファイブ</span>'+overview+'</div>';
     return {
       compact:'<section class="time-map" aria-label="地質時代年表"><div class="map-head"><button type="button" id="time-detail" aria-label="地質時代年表を拡大" aria-haspopup="dialog"><b>地質時代年表</b><span>拡大</span></button><span class="quick-key">'+locationKey+quickKey+'</span></div><div class="map-body">'+chart+'</div></section>',
-      detail:'<div class="timeline-popup"><h2>地質時代年表 <small>'+locationKey+(preview?'<span class="position-key"><span aria-hidden="true">★</span>変更先</span>':'')+'</small></h2>'+chart+
+      detail:'<div class="timeline-popup"><h2>地質時代年表 <small>'+locationKey+(preview?'<span class="position-key"><span class="destination-star" aria-hidden="true">★</span>変更先</span>':'')+'</small></h2>'+chart+
         '<div class="map-scroll zoom-window" tabindex="0" aria-label="拡大した時代"><div class="age-track">'+bands+'</div></div>'+
         '<p class="boundary-detail" aria-live="polite"></p><div class="range-key" role="group" aria-label="生息期間"><span class="range-title">生息期間</span>'+key+'</div></div>'
     };
@@ -407,7 +409,11 @@
       return '<button class="benchbtn '+(current?'current ':'')+(selected&&!current?'planned ':'')+(fit?'fit-card':'')+'" data-slot="'+i+'" aria-pressed="'+selected+'" '+(!hp||locked?'disabled':'')+'><span class="bench-art" data-size="'+sizeOf(c).tier+'">'+img(id)+(fit?chip(id,key,g.rules):'')+'</span><span class="bench-copy"><strong>'+fossilMarks(c,{iconsOnly:true,rules:g.rules})+c.name+'</strong>'+(easy?'<span class="bench-age">'+cardAge(c)+'</span>':'')+'</span>'+cardHealth(hp,max,c.name,label)+'</button>';
     }).join('')+'</div>';
   }
-  function board(root,{game:g,side,slot,shift,locked,over,roomCode,label,wonByLeave,submitted,feedback,animating,rematchPending,matchHistory=[],localPlayers=false,shared=false},{pick,change,act,quit,finish,rematch,explain,next}){
+  function fieldRoute(from,to,applied){
+    return '<span class="field-route"><span><small>'+(applied?'変更前':'現在')+'</small> '+from.name+
+      '</span><span aria-hidden="true">→</span><span><small>'+(applied?'変更後':'<span class="destination-star" aria-hidden="true">★</span>変更先')+'</small> '+to.name+'</span></span>';
+  }
+  function board(root,{game:g,battleHints=false,side,slot,shift,locked,over,roomCode,label,wonByLeave,submitted,feedback,animating,rematchPending,matchHistory=[],localPlayers=false,shared=false},{pick,change,act,quit,finish,rematch,explain,next}){
     const other=1-side,r=g.last,f=S.field(g.currentField),shown=(animating||shared)&&r?r.contestants:g.active;
     const ids=shown.map((slot,i)=>g.teams[i][slot]);
     const aliveSlot=g.hp[side][slot]>0?slot:shown[side];
@@ -422,6 +428,12 @@
     const netLabel=feedback||(submitted?'行動を決定。相手の選択を待っています。':'');
     const swapping=slot!==g.active[side];
     const swapPreview=swapping?'交代後　通常 '+D.attackPower(g,side,slot,key,'normal')+'・猛攻 '+D.attackPower(g,side,slot,key,'rush'):'';
+    let hint='';
+    if(battleHints&&!g.suddenRound&&!locked&&!animating&&!over&&!shared){
+      if(shift)hint='「通常」か「猛攻」を押すと、地層を変えて攻撃。';
+      else if(!swapping&&D.canShift(g,side,aliveSlot)&&(g.log?.at(-2)?.gaugeAfter?.[side]??g.rules.gaugeStart)<max)hint='地層を変えるなら、攻撃より先に「地層変更」。';
+      else if(!swapping&&g.turn===1)hint='お互いが行動を選ぶと、同時に結果が出る。';
+    }
     const commands=['normal','rush','guard'].map(k=>{
       const guard=k==='guard',base=g.rules.baseAttack+(k==='rush'?g.rules.rushBonus:0);
       const cooldown=guard&&r?.actions[side].stance==='guard';
@@ -454,6 +466,7 @@
     const previousLog=localPlayers?root.querySelector('.local-log'):null;
     root.innerHTML='<div class="battle-top"><h2>'+battleTitle+'</h2>'+matchTools(animating)+'</div>'+
       '<section class="arena-frame board2"><div class="scoreboard">'+header(g,side,shown[side],localPlayers?playerName(side):'自分',false)+round+header(g,other,shown[other],localPlayers?playerName(other):roomCode?'相手':'CPU',true)+'</div>'+damageBoard+(shared?sharedResults(g):opponentCards(g,other,shown[other]))+
+      (prev?'<div class="field-change-result">'+fieldRoute(prev,f,true)+'</div>':'')+
       '<div class="arena" id="arena" data-period="'+f.period+'" data-environment="'+f.habitat+'">'+scenery(f)+
       (animating&&prev?scenery(prev,true):'')+
       '<div class="field-label"><div class="field-kicker"><i></i><b>'+f.era+'</b></div><h2><span>'+f.name+'</span></h2></div>'+
@@ -461,8 +474,8 @@
       '<div class="strata-team'+(cards?'':' finished')+'">'+map.compact+cards+'</div>'+
       (shared&&(!over||advance)?'<div class="local-reveal"><button class="action" id="local-next" '+(animating?'disabled':'')+'>'+'プレイヤー1 · '+(advance?'決勝の1体を選ぶ':'次のターンへ')+'</button></div>':over?'<div class="end-result">'+(wonByLeave!=null?'相手が退出しました。':r?.decision?decisionLabels[r.decision]:r?.turn>=D.turnLimit(g)&&g.hp.every(row=>row.some(Boolean))?'残りの合計HPで判定。':'')+'<div class="result-actions"><button class="action" id="rematch" '+(locked||rematchPending?'disabled':'')+'>'+(rematchPending?'相手の再戦を待っています':'もう一度対戦')+'</button><button class="subbtn" id="finish">ホームに戻る</button></div></div>':
        '<div class="duel-input"><div class="field-order"><div class="field-resource"><span class="gauge-label'+(gauge===max?' gauge-full':'')+'"><span>地層ゲージ</span><span class="gauge-pips" aria-label="'+gauge+'/'+max+'">'+Array.from({length:max},(_,i)=>'<i class="'+(i<gauge?'full':'')+'"></i>').join('')+'</span></span>'+(swapping?'<small class="swap-preview">'+swapPreview+'</small>':'')+'</div>'+
-       '<button id="shift" aria-pressed="'+shift+'" '+(locked||!D.canShift(g,side,aliveSlot)?'disabled':'')+'><b>'+glyph('shift')+'地層変更</b><small>'+(target.key===f.key?'同じ地層':'★ '+target.name)+'</small></button></div>'+
-       '<div class="command-grid">'+commands+'</div></div>')+
+       '<button id="shift" aria-pressed="'+shift+'" '+(locked||!D.canShift(g,side,aliveSlot)?'disabled':'')+'><b>'+glyph('shift')+'地層変更</b>'+(target.key===f.key?'<small>同じ地層</small>':fieldRoute(f,target,false))+'</button></div>'+
+       '<div class="command-grid">'+commands+'</div>'+(hint?'<p class="battle-hint">'+hint+'</p>':'')+'</div>')+
       '<div id="net-status" class="warning" role="status"></div>';
     if(localPlayers)localHistory(root,matchHistory,previousLog);
     let zoomEra=(preview?target:f).eraKey;

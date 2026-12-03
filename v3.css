@@ -364,7 +364,7 @@ img[data-portrait=trilobite]{rotate:-29deg}
 .age-step.is-here>i,.age-step.is-next>i{top:-7px;transform:none}
 .age-step.is-here.is-next>i{display:flex;width:27px}
 .current-pointer,.target-pointer{display:block;width:100%;height:100%;min-width:0;fill:white;stroke:#211d29;stroke-width:1.4;stroke-linejoin:round}
-.target-pointer{fill:#fff;stroke:#312a37;stroke-width:1.5;filter:drop-shadow(0 1px 1px #211d29)}
+.target-pointer{transform:scale(1.16);fill:#ffd052;stroke:#312a37;stroke-width:1.5;filter:drop-shadow(0 1px 1px #211d29)}
 .age-step.is-next{outline-color:var(--selection)}
 .shock-burst{border:0;cursor:pointer;color:#e7ddd6;background:#574c48}
 .shock-burst.is-forecast{background:#8a472c;color:#fff3e9}
@@ -656,11 +656,11 @@ img[data-portrait=trilobite]{rotate:-29deg}
 }
 
 .draft-target-key{font-size:12px;white-space:nowrap;color:#e2dfeb}
-.draft-target-key>span,.draft-screen .draft-destination>span[aria-hidden]{font:700 10px/1 var(--mono);color:#eeeaf5}
+.draft-target-key>span,.draft-screen .draft-destination>span[aria-hidden]{font:700 12px/1 var(--mono);color:#ffd052}
 .draft-track-era>[data-unit]{position:relative}
 .draft-screen .draft-target-pin{
   position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;
-  font:900 12px/1 var(--mono);color:#262433;text-shadow:0 1px white,0 -1px white,1px 0 white,-1px 0 white;
+  font:900 14px/1 var(--mono);color:#ffd052;text-shadow:0 1px white,0 -1px white,1px 0 white,-1px 0 white;
 }
 .draft-target-pin[data-target-phase=devonian]{left:25%}
 .draft-target-pin[data-target-phase=devonian-post]{left:75%}
@@ -670,7 +670,7 @@ img[data-portrait=trilobite]{rotate:-29deg}
   .draft-chrono-head{column-gap:5px}
   .draft-screen[data-scale=zoom] .draft-direction{display:none}
   .draft-screen[data-scale=zoom] .draft-unzoom{margin-left:auto}
-  .draft-screen .draft-target-pin{font-size:9px}
+  .draft-screen .draft-target-pin{font-size:11px}
 }
 
 /* The hourglass belongs to the age range; the clock and waves identify fossil types. */
@@ -685,7 +685,7 @@ img[data-portrait=trilobite]{rotate:-29deg}
 .draft-screen .draft-destination{margin-left:auto;white-space:nowrap;color:#e2dfe7;font:600 12px/1.2 var(--jp)}
 .draft-card.short-range .draft-track-era .lived{background:#ffdc79;box-shadow:0 0 5px #f8bc40,inset 0 0 2px #fff1bd}
 .range-lane.short-range .is-lived{box-shadow:inset 0 -1.5px #ffda76}
-.draft-screen .draft-target-pin{color:white;background:#302c3b;text-shadow:none;border-radius:2px;text-align:center}
+.draft-screen .draft-target-pin{color:#ffd052;background:#302c3b;text-shadow:none;border-radius:2px;text-align:center}
 .identity .fossil-marks{display:inline-flex}
 @media(max-width:650px),(orientation:landscape) and (max-height:540px){
   .draft-screen .draft-destination{font-size:10px}
@@ -928,7 +928,7 @@ img[data-portrait=trilobite]{rotate:-29deg}
   min-width: 0;
   max-width: 34rem;
 }
-.field-order #shift small .study-word {
+.field-order #shift .field-route .study-word {
   color: #a32056;
   font-weight: 800;
   -webkit-text-stroke: 2px white;
@@ -1027,3 +1027,41 @@ img[data-portrait=trilobite]{rotate:-29deg}
 .practice .arena { height: clamp(100px, 24dvh, 205px); }
 .practice .practice-target { outline: 2px solid #fff; outline-offset: 1px; }
 .practice-summary { font-weight: 800; }
+
+.field-route {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px 5px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.field-route > span { white-space: nowrap; }
+.field-route small { font-size: .85em; font-weight: 700; }
+.field-change-result {
+  padding: 2px 6px;
+  background: #302b28;
+  color: #ffedc4;
+  text-align: center;
+}
+@media (max-width: 500px) {
+  .field-order #shift .field-route { font-size: 11px; }
+  .field-order #shift .field-route small { font-size: 10px; }
+}
+
+.destination-star, .position-key .destination-star {
+  color: #ffd052;
+  font-size: 1.16em;
+  font-weight: 800;
+}
+#shift .destination-star {
+  color: #ffdc64;
+  -webkit-text-stroke: 1.8px #664019;
+  paint-order: stroke fill;
+}
+#draft-count.lead-hint, .battle-hint {
+  color: #d4ccda;
+  font: 500 12px/1.4 var(--jp);
+}
+.battle-hint { margin: 3px 0 0; text-align: center; }

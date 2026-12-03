@@ -2,7 +2,7 @@
   'use strict';
   const D=window.BrawlDuel,R=window.BrawlRoster,S=window.BrawlSetup;
   const $=id=>document.getElementById(id), main=$('main'), dialog=$('dialog');
-  const paths={easy:'M3 19c12 1 16-11 18-16C8 2 3 8 5 15m-2 6L16 8',hard:'M12 2c2 6 9 8 9 14a9 9 0 0 1-18 0c0-3 2-5 5-9 0 3 1 4 2 5 3-3 4-6 2-10z',net:'M8 9V5h8v4M4 10h6v6H4zM14 10h6v6h-6zM7 17v3m10-3v3',guide:'M3 4q5-2 9 2 4-4 9-2v15q-5-2-9 1-4-3-9-1zM12 6v14',sword:'m4 3 5 1 11 12-4 4L5 8zM12 18l7-7M16 17l5 5',guard:'M12 2 3 6v6c0 5 6 9 9 10 3-1 9-5 9-10V6z',shift:'M3 8h16l-4-4m6 12H5l4 4',team:'M5 17v-4h4v4zm6 0v-7h4v7zm6 0V5h4v12',sound:'M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14',mute:'M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6'};
+  const paths={easy:'M3 19c12 1 16-11 18-16C8 2 3 8 5 15m-2 6L16 8',hard:'M12 2c2 6 9 8 9 14a9 9 0 0 1-18 0c0-3 2-5 5-9 0 3 1 4 2 5 3-3 4-6 2-10z',net:'M8 9V5h8v4M4 10h6v6H4zM14 10h6v6h-6zM7 17v3m10-3v3',guide:'M3 4q5-2 9 2 4-4 9-2v15q-5-2-9 1-4-3-9-1zM12 6v14',sword:'m4 3 5 1 11 12-4 4L5 8zM12 18l7-7M16 17l5 5',guard:'M12 2 3 6v6c0 5 6 9 9 10 3-1 9-5 9-10V6z',shift:'M3 8h16l-4-4m6 12H5l4 4',team:'M5 17v-4h4v4zm6 0v-7h4v7zm6 0V5h4v12'};
   const icon=k=>'<span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg></span>';
   const img=(id,cls='')=>'<img class="'+cls+'" data-portrait="'+id+'" src="'+S.asset('fighter-'+id)+'" alt="" draggable="false">';
   const bg=name=>'background-image:url('+S.asset(name)+')';
@@ -13,7 +13,7 @@
   function write(storage,key,value){try{window[storage].setItem(key,JSON.stringify(value));}catch{}}
   const validTeam=(t,n)=>Array.isArray(t)&&t.length===n&&new Set(t).size===n&&t.every(id=>Object.hasOwn(R.cards,id));
   let draft=null,sudden=null,opener=null,leadSelection=[],selected=[],pastRounds=[],slot=0,shift=false,cpuOrder=null,plannedGame=null;
-  let mode='',game=null,room=null,side=0,page='',busy=false,animating=false,notice='',pollTimer=null,generation=0,sound=read('localStorage','fossil-brawl-sound',false),audio;
+  let mode='',game=null,room=null,side=0,page='',busy=false,animating=false,notice='',pollTimer=null,generation=0;
   let local=null;
   const mem=read('sessionStorage',sessionKey,null);
   if(mem&&['easy','hard','online'].includes(mem.mode)){
@@ -47,12 +47,6 @@
     $('home-nav').classList.toggle('active',p==='home');$('book-nav').classList.toggle('active',p==='book');window.scrollTo(0,0);}
   function openDialog(html){$('dialog-content').innerHTML=html;if(!dialog.open)dialog.showModal();return $('dialog-content');}
   dialog.querySelector('.dlg-x').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
-  function note(freqs){if(!sound)return;try{
-    audio||=new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume().catch(()=>{});
-    freqs.forEach((f,i)=>{let t=audio.currentTime+i*.065,o=audio.createOscillator(),g=audio.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.001,t+.14);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.15);});
-  }catch{}}
-  function soundUI(){$('sound').innerHTML=icon(sound?'sound':'mute');$('sound').setAttribute('aria-pressed',String(sound));}
-  $('sound').onclick=()=>{sound=!sound;write('localStorage','fossil-brawl-sound',sound);soundUI();note([420]);};soundUI();
   function home(){
     change('home');
     const modes=[['easy','ふつう','CPUと対戦'],['hard','ハード','先を読むCPU']];
@@ -99,7 +93,7 @@
         const base=duel.rules.baseAttack+duel.rules.rushBonus;
         prompt(5,R.cards[lead].name+'は'+destination+'で、猛攻'+base+'＋地層ボーナス'+(hit.power[0]-base)+'＝'+hit.attackDamage[1]+'ダメージ！');
       }else if(first)prompt(3,'「通常」で攻撃しよう。地層ゲージが1つたまる。');
-      else prompt(4,changing?'次は「猛攻」！　得意な地層で攻撃しよう。':'地層ゲージが満タン！　金色の「地層変更」で、★の'+destination+'を選ぼう。');
+      else prompt(4,changing?'次は「猛攻」！　得意な地層で攻撃しよう。':'地層ゲージが満タン！　金色の「地層変更」で、'+destination+'を選ぼう。');
       F.board(stage,{game:duel,side:0,slot:0,shift:changing,locked:done,animating:done,label:'模擬戦',
         matchHistory:[S.historyRound(duel)]},{
         change:()=>practiceTurn(duel,!changing),act:stance=>{
@@ -109,7 +103,7 @@
           practiceTurn(updated,false);
           if(changing)$('arena').classList.add('changing-field');
           showHits(updated.last,updated,0);
-          note(changing?[330,494,660]:[180,96]);
+
         },explain:openDialog,quit:home
       });
       if(done){
@@ -124,39 +118,6 @@
       }
     }
   }
-  function tutorial(step){
-    const steps=[
-      ['チームを組む',
-        '<p>ランダムな6枚から好きな3体を選ぼう。相手の3体を先に倒せば勝ち。</p>'+
-        '<p class="guide-example"><span>3 / 3</span> → <strong>チームを確定</strong></p>'],
-      ['先発を選ぶ',
-        '<p>最初の地層を見て、最初に戦う1体を選ぼう。カード名の横の「＋2」は、この地層で攻撃力が2上がる印。</p>'+
-        '<p class="guide-example"><span>カンブリア紀の海</span><span>三葉虫 <b>＋2</b></span> → <strong>先発を確定</strong></p>'],
-      ['行動を選ぶ',
-        '<p>毎ターン、どちらも1つ選ぶ。お互いが決めたら同時に結果が出る。</p>'+
-        '<dl class="guide-actions"><dt>通常</dt><dd>基本1ダメージ。地層ゲージ＋1</dd>'+
-        '<dt>猛攻</dt><dd>基本2ダメージ。地層ゲージ±0</dd>'+
-        '<dt>守る</dt><dd>被ダメージを1回につき1に抑える。地層ゲージ＋1</dd></dl>'],
-      ['得意な地層で攻める',
-        '<p>地層ゲージが2になったら、金色の「地層変更」を押そう。★が変更先。そのあと「通常」か「猛攻」を選ぶ。</p>'+
-        '<p class="guide-example"><strong class="guide-shift">地層変更</strong> → <strong>猛攻</strong></p>'+
-        '<p>カヘイ石なら、古第三紀の海で<br><b>猛攻2＋地層ボーナス3＝攻撃力5</b>。</p>'],
-      ['まとめ',
-        '<p><strong>自分の化石の「得意な時代」に変えて、相手のウラをかけ！</strong></p>']
-    ];
-    const [head,content]=steps[step];
-    const colors=step===0?'<details class="color-help"><summary>色の見方</summary><ul><li class="key-own">自分</li><li class="key-rival">相手</li><li class="key-field">地層ゲージ・地層ボーナス</li><li class="key-shock">絶滅境界の通過</li><li class="key-study">地学の用語・地質時代の名前</li></ul></details>':'';
-    const marks=step===1?'<details class="color-help"><summary>カードの印</summary><div class="mark-key">'+
-      F.fossilMarks(R.cards.crinoid,{full:true})+'<span>地層ができた時代の手がかり</span>'+
-      F.fossilMarks(R.cards.reefcoral,{full:true})+'<span>当時の環境の手がかり</span>'+
-      F.fossilMarks(R.cards.human,{full:true})+'<span>金色の時代なら攻撃に＋3</span></div></details>':'';
-    const swapping=step===2?'<details class="color-help"><summary>交代と「守る」</summary><p>交代は、控えのカードを押してから行動を選ぶ。そのターンの攻撃は半分。「守る」は2ターン続けて使えない。</p></details>':'';
-    const shifts=step===3?'<details class="color-help"><summary>同時に地層を変えたら？</summary><p>本戦では元の地層で攻撃し、お互いのゲージが1残る。</p></details>'+
-      '<details class="color-help"><summary>絶滅の境界を越えたら？</summary><p>本戦では半分の確率で絶滅ショック。地層を変えた側に1、相手に2ダメージ。「守る」なら1に抑えられる。</p></details>':'';
-    openDialog('<div class="step-top">'+(step+1)+' / '+steps.length+'</div><h2>'+head+'</h2>'+content+colors+marks+swapping+shifts+'<div class="guide-controls">'+(step?'<button class="subbtn" id="prev-step">戻る</button>':'<span></span>')+'<button class="action" id="next-step">'+(step===steps.length-1?'わかった':'次へ')+'</button></div>');
-    if($('prev-step'))$('prev-step').onclick=()=>tutorial(step-1);$('next-step').onclick=()=>step===steps.length-1?dialog.close():tutorial(step+1);
-  }
-  $('help').onclick=()=>page==='home'?startPractice():tutorial(0);
   $('home-nav').onclick=()=>{if(busy)return;home();};
   $('book-nav').onclick=()=>{if(busy)return;const previous=page;change('book');window.BrawlCollection.open(main,{mode:'book',onCancel:()=>['battle','waiting','opener','sudden'].includes(previous)?resume():home()});};
   function resume(){if(local){localGate();}else if(room){change('waiting');waiting();poll();}else if(opener){showSelection(true);}else if(D.needsSudden(game)){showSudden();}else if(game){change('battle');resetOrders();battle();}else home();}
@@ -364,7 +325,7 @@
   async function chooseFighter(id){
     const first=page==='opener',pick=first?opener:sudden;
     if((!first&&page!=='sudden')||busy||!pick||pick.selected!=null||!pick.pool.includes(id))return;
-    note([330,494]);
+
     if(!room){
       if(first){
         game=D.create({teams:[S.withLead(pick.pool,id),S.withLead(pick.enemy,pick.cpuPick)],field:pick.field,difficulties:[mode,mode],seed:seed()});
@@ -411,10 +372,10 @@
     const over=!animating&&(game.winner!==null||room?.phase==='finished');
     if(!over&&!game.hp[side][slot])slot=game.active[side];
     if(over||!D.canShift(game,side,slot))shift=false;
-    F.board(main,{game:display,side,localPlayers:!!local,shared:local?.phase==='result',matchHistory:matchHistory(),slot:animating?game.last.contestants[side]:slot,shift,locked:busy||!!room?.submitted,over,roomCode:room?.code,
+    F.board(main,{game:display,battleHints:true,side,localPlayers:!!local,shared:local?.phase==='result',matchHistory:matchHistory(),slot:animating?game.last.contestants[side]:slot,shift,locked:busy||!!room?.submitted,over,roomCode:room?.code,
       label:local?(local.phase==='result'?'ターン'+game.last.turn+' 結果':'1台で対戦'):mode==='hard'?'ハード':'ふつう',wonByLeave:room?.wonByLeave,submitted:room?.submitted,rematchPending:room?.rematchPending,feedback:notice,animating},{
-      pick:i=>{if(!busy&&game.hp[side][i]){slot=slot===i?game.active[side]:i;note([320]);battle();}},
-      next:localNext,change:()=>{shift=!shift;note([264,396]);battle();},act,explain:openDialog,quit:confirmExit,rematch,finish:async()=>{if(await leave())home();}
+      pick:i=>{if(!busy&&game.hp[side][i]){slot=slot===i?game.active[side]:i;battle();}},
+      next:localNext,change:()=>{shift=!shift;battle();},act,explain:openDialog,quit:confirmExit,rematch,finish:async()=>{if(await leave())home();}
     });
   }
   function battleSideName(s){return local?playerName(s):s===side?'自分':'相手';}
@@ -462,7 +423,7 @@
       arena.classList.add('changing-field','boundary-event','boundary-approach');
       eventBanner(arena,priority||'境界を通過',boundaryNames);
       ann((priority?priority+'。':'')+e.boundaries.map(b=>F.boundaryNames[b]+'境界絶滅').join('、')+'を通過。');
-      note([196,174,147]);
+
       setTimeout(()=>{
         if(gen!==generation)return;
         battle({...game,active:e.contestants});
@@ -473,7 +434,7 @@
         eventBanner(arena,e.extinction?'絶滅ショック！':'地層変更！',subtitle);
         strike(e);
         if(e.extinction)ann('絶滅ショック！　'+subtitle+'。'+$('live').textContent);
-        note(e.extinction?[180,128,80]:[196,294,392]);
+
         setTimeout(finish,boundaryTiming.impact);
       },boundaryTiming.approach);
       return;
@@ -488,7 +449,7 @@
       eventBanner(arena,'両者が地層変更！',S.field(e.field).name+'のまま');
     }else if(e.shifts.length)eventBanner(arena,priority||'地層変更！');
     strike(e);
-    note(game.winner===side?[392,494,587,784]:e.collision?[196,311,130,523]:e.shifts.length?[196,294,392]:[180,96]);
+
     const reduced=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
     setTimeout(finish,e.collision?collisionHoldMs:priority||game.winner==='draw'?1500:reduced?120:820);
   }

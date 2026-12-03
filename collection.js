@@ -63,7 +63,9 @@
       function row(label, val, parent=metadata) {
         if (!val) return;
         const r = element('div', 'bc-data-row');
-        r.append(element('b', '', label), element('span', '', val));
+        const heading=element('b');
+        heading.append(label);
+        r.append(heading, element('span', '', val));
         parent.append(r);
       }
       row('分類',card.group);
@@ -79,7 +81,11 @@
       if(card.peakEras?.length)row('繁栄した時代',card.peakEras.map(eraName).join('・'),more);
       if(card.shiftTarget){
         const t=card.shiftTarget;
-        row('★ 地層変更先',t.periodKey?window.BrawlSetup.field(t.periodKey+':'+t.habitat).name:'現在の年代・'+t.habitat,more);
+        const label=document.createDocumentFragment();
+        const star=element('span','destination-star','★');
+        star.setAttribute('aria-hidden','true');
+        label.append(star,' 地層変更先');
+        row(label,t.periodKey?window.BrawlSetup.field(t.periodKey+':'+t.habitat).name:'現在の年代・'+t.habitat,more);
       }
       const aliases = (card.aliases || []).filter(a => a !== card.name && a !== card.group);
       if (aliases.length) row('関連する名前', aliases.join('・'),more);
