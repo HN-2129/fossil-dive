@@ -910,3 +910,29 @@ img[data-portrait=trilobite]{rotate:-29deg}
 .damage-score{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:1em;padding:2px 12px;background:#232432;color:var(--ink);font-size:12px;text-align:center}
 .damage-score b{color:var(--own);font-size:17px;font-variant-numeric:tabular-nums}
 .damage-score b:last-child{color:var(--rival)}
+
+.gauge-label.gauge-full,
+.rival-gauge.gauge-full,
+.shared-side .gauge-full {
+  color: #ffe69e;
+  font-weight: 800;
+  text-shadow: 0 0 7px #ffc64d70;
+}
+.gauge-full .gauge-pips .full {
+  background: linear-gradient(155deg, #fff9db, #ffcd50 65%, #ffc045);
+  border-color: #fff0b0;
+  box-shadow: 0 0 5px #ffc449a8;
+}
+.field-order button:enabled[aria-pressed=false] {
+  border-color: #ffd36b;
+  background: #46391f;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gauge-label.gauge-full .gauge-pips {
+    animation: full-gauge-glow 2.4s ease-in-out infinite alternate;
+  }
+}
+@keyframes full-gauge-glow {
+  from { filter: drop-shadow(0 0 1px #ffca4c44); }
+  to { filter: drop-shadow(0 0 5px #ffca4c); }
+}

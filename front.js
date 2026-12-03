@@ -380,7 +380,7 @@
       return '<button type="button" class="scouted-card'+(i===active?' is-active':'')+(hp===0?' is-down':'')+(fit?' fit-card':'')+'" data-rival-slot="'+i+'" aria-haspopup="dialog">'+
         '<span class="scouted-name" data-size="'+sizeOf(card).tier+'">'+img(id)+'<b>'+fossilMarks(card,{iconsOnly:true,rules:g.rules})+card.name+'</b></span>'+cardHealth(hp,g.maxHP[side][i],card.name,hp===0?'ダウン':i===active?'出場中':'控え')+'</button>';
     }).join('');
-    return '<div class="rival-strip"><div class="rival-gauge" aria-label="相手の地層ゲージ '+gauge+'/'+max+'"><span>相手の<wbr><span class="unit">地層ゲージ</span></span><b>'+gaugePips(gauge,max)+'<span>'+gauge+'/'+max+'</span></b></div>'+
+    return '<div class="rival-strip"><div class="rival-gauge'+(gauge===max?' gauge-full':'')+'" aria-label="相手の地層ゲージ '+gauge+'/'+max+'"><span>相手の<wbr><span class="unit">地層ゲージ</span></span><b>'+gaugePips(gauge,max)+'<span>'+gauge+'/'+max+'</span></b></div>'+
       '<div class="rival-roster"><span class="rival-title">判明した相手</span><div class="rival-cards" role="group" aria-label="登場した相手のカード">'+cards+'</div></div></div>';
   }
   function sharedResults(g){
@@ -391,7 +391,7 @@
       const cards=g.teams[s].map((id,i)=>known[i]?'<button type="button" class="shared-fossil" data-card-side="'+s+'" data-rival-slot="'+i+'" aria-label="'+name+'の'+R.cards[id].name+'、HP '+g.hp[s][i]+'">'+img(id)+'<span>'+g.hp[s][i]+'/'+g.maxHP[s][i]+'</span></button>':'').join('');
       const move=(event.swapped[s]?'交代・':'')+(action.shift?'地層変更・':'')+stances[action.stance];
       return '<section class="shared-side" aria-label="'+name+'のターン結果"><div><b>'+move+'</b><span>被ダメージ '+event.damage[s]+'</span></div>'+
-        '<div><span>地層ゲージ '+value+'/'+g.rules.gaugeMax+'</span></div><div class="shared-fossils" aria-label="'+name+'の登場済みカード">'+cards+'</div></section>';
+        '<div><span class="'+(value===g.rules.gaugeMax?'gauge-full':'')+'">地層ゲージ '+value+'/'+g.rules.gaugeMax+'</span></div><div class="shared-fossils" aria-label="'+name+'の登場済みカード">'+cards+'</div></section>';
     }).join('')+'</div>';
   }
   function fighter(g,s,i,own,f,showReason){
@@ -460,7 +460,7 @@
       fighter(g,side,shown[side],true,f,animating)+fighter(g,other,shown[other],false,f,animating)+(doubleKO?'<div class="sudden-next" role="status">'+winText+'</div>':over&&!animating?'<div class="callout"><strong>'+winText+'</strong></div>':'')+'</div><div class="fighter-identity">'+captions+'</div></section>'+
       '<div class="strata-team'+(cards?'':' finished')+'">'+map.compact+cards+'</div>'+
       (shared&&(!over||advance)?'<div class="local-reveal"><button class="action" id="local-next" '+(animating?'disabled':'')+'>'+'プレイヤー1 · '+(advance?'決勝の1体を選ぶ':'次のターンへ')+'</button></div>':over?'<div class="end-result">'+(wonByLeave!=null?'相手が退出しました。':r?.decision?decisionLabels[r.decision]:r?.turn>=D.turnLimit(g)&&g.hp.every(row=>row.some(Boolean))?'残りの合計HPで判定。':'')+'<div class="result-actions"><button class="action" id="rematch" '+(locked||rematchPending?'disabled':'')+'>'+(rematchPending?'相手の再戦を待っています':'もう一度対戦')+'</button><button class="subbtn" id="finish">ホームに戻る</button></div></div>':
-       '<div class="duel-input"><div class="field-order"><div class="field-resource"><span class="gauge-label"><span>地層ゲージ</span><span class="gauge-pips" aria-label="'+gauge+'/'+max+'">'+Array.from({length:max},(_,i)=>'<i class="'+(i<gauge?'full':'')+'"></i>').join('')+'</span></span>'+(swapping?'<small class="swap-preview">'+swapPreview+'</small>':'')+'</div>'+
+       '<div class="duel-input"><div class="field-order"><div class="field-resource"><span class="gauge-label'+(gauge===max?' gauge-full':'')+'"><span>地層ゲージ</span><span class="gauge-pips" aria-label="'+gauge+'/'+max+'">'+Array.from({length:max},(_,i)=>'<i class="'+(i<gauge?'full':'')+'"></i>').join('')+'</span></span>'+(swapping?'<small class="swap-preview">'+swapPreview+'</small>':'')+'</div>'+
        '<button id="shift" aria-pressed="'+shift+'" '+(locked||!D.canShift(g,side,aliveSlot)?'disabled':'')+'><b>'+glyph('shift')+'地層変更</b><small>'+(target.key===f.key?'同じ地層':'★ '+target.name)+'</small></button></div>'+
        '<div class="command-grid">'+commands+'</div></div>')+
       '<div id="net-status" class="warning" role="status"></div>';
