@@ -394,7 +394,7 @@
     }
     arena.append(tag);
   }
-  const actionHoldMs=3500;
+  const actionHoldMs=2000, extraDamageHoldMs=2500;
   async function playExchange(duel,viewer,localPlayers,render,finish){
     const gen=generation,e=duel.last,order=[viewer,1-viewer];
     const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -437,15 +437,16 @@
       hp[target][e.contestants[target]]-=attackLoss[target];
       draw();
       const arena=$('arena'),fighter=$('fighter-'+actor);
+      const hasBonus=!guard&&D.affinity(duel.teams[actor][e.contestants[actor]],e.field,duel.rules).bonus>0;
       fighter.classList.add(guard?'bracing':'striking');
       if(!guard){
-        if(D.affinity(duel.teams[actor][e.contestants[actor]],e.field,duel.rules).bonus)fighter.classList.add('charged-hit');
+        if(hasBonus)fighter.classList.add('charged-hit');
         if(e.actions[target].stance==='guard')$('fighter-'+target).classList.add('bracing');
         showLoss(target,attackLoss[target],viewer);
       }
       arena.insertAdjacentHTML('beforeend',F.actionReadout(duel,e,actor,viewer,localPlayers,true));
       ann(arena.lastElementChild.innerText);
-      await pause(actionHoldMs);
+      await pause(hasBonus?extraDamageHoldMs:actionHoldMs);
       if(gen!==generation)return;
     }
     if(e.extinction){
@@ -456,7 +457,7 @@
       eventBanner(arena,'絶滅ショック！',summary);
       for(const s of order)showLoss(s,e.damage[s]-attackLoss[s],viewer);
       ann('絶滅ショック。'+summary);
-      await pause(actionHoldMs);
+      await pause(extraDamageHoldMs);
       if(gen!==generation)return;
     }
     if(D.needsSudden(duel)&&duel.hp.every(team=>team.every(h=>h===0))){
