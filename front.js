@@ -19,7 +19,7 @@
     return ranges.map(run=>run.length===1?run[0].name:run[0].name+'～'+run.at(-1).name).join('・');
   }
   const selectionPrompts={
-    team:'6枚から好きな3体を選び、「チームを確定」を押そう。本戦は相手の3体を先に倒せば勝ち。',
+    team:'ランダムな6枚から好きな3体を選び、「チームを確定」を押そう。本戦は相手の3体を先に倒せば勝ち。',
     lead:'最初の地層を見て、先発を1体選ぼう。カードの「＋」は今の地層で増える攻撃力。'
   };
   function draft(root,d,selected,{confirm,cancel,choose,waiting=false,message='',showPrompt=true}){
@@ -345,15 +345,30 @@
       return sideName(s,side,localPlayers)+(changed?'（地層変更）':'')+(hpLost?' −'+hpLost:' 0');
     }).join(' ／ ');
   }
+  function actionReadout(g,e,actor,side,localPlayers){
+    const target=1-actor,move=e.actions[actor].stance,guard=move==='guard';
+    const id=g.teams[actor][e.contestants[actor]],name=R.cards[id].name;
+    const damage=Math.min(e.damage[target],e.attackDamage[target]);
+    const title=sideName(actor,side,localPlayers)+'の'+name+'の'+(move==='normal'?'通常攻撃':stances[move]);
+    const parts=[];
+    if(!guard){
+      parts.push(stances[move]+' '+(g.rules.baseAttack+(move==='rush'?g.rules.rushBonus:0)));
+      const fit=D.affinity(id,e.field,g.rules);
+      if(fit.bonus)parts.push('地層ボーナス '+fit.bonus);
+      if(e.swapped[actor])parts.push('交代で半減');
+      if(e.actions[target].stance==='guard')parts.push('守るで軽減');
+      if(damage<e.attackDamage[target])parts.push('残りHPまで');
+      if(e.hpAfter){
+        const before=e.hpAfter[target][e.contestants[target]]+e.damage[target];
+        parts.push(R.cards[g.teams[target][e.contestants[target]]].name+' HP '+before+' → '+(before-damage));
+      }
+    }
+    return '<div class="action-readout" data-actor="'+actor+'"><strong>'+title+'</strong>'+
+      (guard?'<b class="readout-total">防御</b>':'<b class="readout-total">'+damage+'<small>ダメージ</small></b>')+
+      (parts.length?'<small class="readout-parts">'+parts.map(part=>'<span>'+part+'</span>').join('')+'</small>':'')+'</div>';
+  }
   function turnResult(g,e,side,localPlayers=false){
-    const row=s=>{
-      const foe=1-s,id=g.teams[s][e.contestants[s]],a=e.actions[s],name=R.cards[id].name;
-      const guard=a.stance==='guard';
-      const attack=guard?'':('<span class="result-base">'+(g.rules.baseAttack+(a.stance==='rush'?g.rules.rushBonus:0))+'</span>'+chip(id,e.field,g.rules,true));
-      const action=(e.swapped[s]?'交代・':'')+stances[a.stance];
-      const result=guard?'':(e.swapped[s]?'半減　':'')+(e.actions[foe].stance==='guard'?'守られた　':'')+'→ '+Math.min(e.damage[foe],e.attackDamage[foe]);
-      return '<div class="result-side" data-history-side="'+(localPlayers?'':sideName(s,side,false))+'" aria-label="'+name+'の行動"><b>'+(localPlayers?playerName(s)+' · ':'')+name+'</b><span class="result-move">'+glyph(a.stance)+action+' '+attack+'</span>'+(result?'<strong>'+result+'</strong>':'')+'</div>';
-    };
+    const row=s=>actionReadout(g,e,s,side,localPlayers);
     const special=[];
     if(e.decision)special.push(decisionLabels[e.decision]);
     if(e.collision)special.push('地層変更がぶつかり、'+S.field(e.field).name+'のまま');
@@ -393,6 +408,15 @@
     return '<div class="rival-strip"><div class="rival-gauge'+(gauge===max?' gauge-full':'')+'" aria-label="相手の地層ゲージ '+gauge+'/'+max+'"><span>相手の<wbr><span class="unit">地層ゲージ</span></span><b>'+gaugePips(gauge,max)+'<span>'+gauge+'/'+max+'</span></b></div>'+
       '<div class="rival-roster"><span class="rival-title">判明した相手</span><div class="rival-cards" role="group" aria-label="登場した相手のカード">'+cards+'</div></div></div>';
   }
+  function damageSummary(g,side){
+    const event=g.last;
+    const amount=s=>{
+      const card=R.cards[g.teams[s][event.contestants[s]]];
+      const loss=event.damage[s];
+      return '<span class="damage-recipient"><span>'+(card?.name||'？')+'</span><b>'+(loss?'−'+loss:'0')+'</b></span>';
+    };
+    return '<div class="damage-summary">'+amount(side)+'<small>T'+event.turn+' 被ダメージ</small>'+amount(1-side)+'</div>';
+  }
   function sharedResults(g){
     const event=g.last;
     return '<div class="shared-results">'+[0,1].map(s=>{
@@ -400,7 +424,7 @@
       const known=D.revealedSlots(g,s);
       const cards=g.teams[s].map((id,i)=>known[i]?'<button type="button" class="shared-fossil" data-card-side="'+s+'" data-rival-slot="'+i+'" aria-label="'+name+'の'+R.cards[id].name+'、HP '+g.hp[s][i]+'">'+img(id)+'<span>'+g.hp[s][i]+'/'+g.maxHP[s][i]+'</span></button>':'').join('');
       const move=(event.swapped[s]?'交代・':'')+(action.shift?'地層変更・':'')+stances[action.stance];
-      return '<section class="shared-side" aria-label="'+name+'のターン結果"><div><b>'+move+'</b><span>被ダメージ '+event.damage[s]+'</span></div>'+
+      return '<section class="shared-side" aria-label="'+name+'のターン結果"><div><b>'+move+'</b><span>被ダメージ <b class="turn-loss-amount">'+event.damage[s]+'</b></span></div>'+
         '<div><span class="'+(value===g.rules.gaugeMax?'gauge-full':'')+'">地層ゲージ '+value+'/'+g.rules.gaugeMax+'</span></div><div class="shared-fossils" aria-label="'+name+'の登場済みカード">'+cards+'</div></section>';
     }).join('')+'</div>';
   }
@@ -421,7 +445,7 @@
     return '<span class="field-route"><span><small>'+(applied?'変更前':'現在')+'</small> '+from.name+
       '</span><span aria-hidden="true">→</span><span><small>'+(applied?'変更後':'<span class="destination-star" aria-hidden="true">★</span>変更先')+'</small> '+to.name+'</span></span>';
   }
-  function board(root,{game:g,side,slot,shift,locked,over,roomCode,label,wonByLeave,submitted,feedback,animating,rematchPending,matchHistory=[],localPlayers=false,shared=false},{pick,change,act,quit,finish,rematch,explain,next}){
+  function board(root,{game:g,beforeImpact=false,side,slot,shift,locked,over,roomCode,label,wonByLeave,submitted,feedback,animating,rematchPending,matchHistory=[],localPlayers=false,shared=false},{pick,change,act,quit,finish,rematch,explain,next}){
     const other=1-side,r=g.last,f=S.field(g.currentField),shown=(animating||shared)&&r?r.contestants:g.active;
     const ids=shown.map((slot,i)=>g.teams[i][slot]);
     const aliveSlot=g.hp[side][slot]>0?slot:shown[side];
@@ -432,7 +456,7 @@
     const end=wonByLeave??g.winner;
     const advance=D.needsSudden(g)&&wonByLeave==null;
     const winText=advance?'サドンデスへ':end==='draw'?'引き分け！':localPlayers?playerName(end)+'の勝利！':end===side?'あなたの勝利！':'相手の勝利';
-    const doubleKO=animating&&advance&&g.hp.every(team=>team.every(h=>h===0));
+    const doubleKO=animating&&!beforeImpact&&advance&&g.hp.every(team=>team.every(h=>h===0));
     const netLabel=feedback||(submitted?'行動を決定。相手の選択を待っています。':'');
     const swapping=slot!==g.active[side];
     const swapPreview=swapping?'交代後　通常 '+D.attackPower(g,side,slot,key,'normal')+'・猛攻 '+D.attackPower(g,side,slot,key,'rush'):'';
@@ -467,7 +491,8 @@
     const damageBoard=g.suddenRound?'<div class="damage-score"><b>'+D.damageScore(g,side)+'</b><span>累計ダメージ</span><b>'+D.damageScore(g,other)+'</b></div>':'';
     const previousLog=localPlayers?root.querySelector('.local-log'):null;
     root.innerHTML='<div class="battle-top"><h2>'+battleTitle+'</h2>'+matchTools(animating)+'</div>'+
-      '<section class="arena-frame board2"><div class="scoreboard">'+header(g,side,shown[side],localPlayers?playerName(side):'自分',false)+round+header(g,other,shown[other],localPlayers?playerName(other):roomCode?'相手':'CPU',true)+'</div>'+damageBoard+(shared?sharedResults(g):opponentCards(g,other,shown[other]))+
+      '<section class="arena-frame board2"><div class="scoreboard">'+header(g,side,shown[side],localPlayers?playerName(side):'自分',false)+round+header(g,other,shown[other],localPlayers?playerName(other):roomCode?'相手':'CPU',true)+'</div>'+damageBoard+
+      (r&&!beforeImpact&&!shared?damageSummary(g,side):'')+(shared?(beforeImpact?'':sharedResults(g)):opponentCards(g,other,shown[other]))+
       (prev?'<div class="field-change-result">'+fieldRoute(prev,f,true)+'</div>':'')+
       '<div class="arena" id="arena" data-period="'+f.period+'" data-environment="'+f.habitat+'">'+scenery(f)+
       (animating&&prev?scenery(prev,true):'')+
@@ -536,5 +561,5 @@
       root.querySelector('#shift').onclick=change;
     }
   }
-  window.BrawlFront={selectionPrompts,draft,chooseFossil,board,localHistory,timeText,sizes,briefEra,boundaryNames,fossilMarks,shockSummary};
+  window.BrawlFront={actionReadout,selectionPrompts,draft,chooseFossil,board,localHistory,timeText,sizes,briefEra,boundaryNames,fossilMarks,shockSummary};
 })();

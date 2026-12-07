@@ -100,10 +100,10 @@
           const player={slot:0,stance,shift:changing};
           const cpu={slot:0,stance:'normal',shift:false};
           const updated=D.resolve(duel,[player,cpu]);
-          practiceTurn(updated,false);
-          if(changing)$('arena').classList.add('changing-field');
-          showHits(updated.last,updated,0);
-
+          playExchange(updated,0,false,view=>{
+            F.board(stage,{game:view,side:0,slot:0,shift:false,locked:true,animating:true,beforeImpact:true,label:'模擬戦'},
+              {explain:openDialog,quit:home});
+          },()=>practiceTurn(updated,false));
         },explain:openDialog,quit:home
       });
       if(done){
@@ -367,34 +367,24 @@
       notice=e.message;battle();schedule(200);
     }
   }
-  function battle(display=game){
+  function battle(display=game,beforeImpact=false){
     if(!game)return;
     const over=!animating&&(game.winner!==null||room?.phase==='finished');
     if(!over&&!game.hp[side][slot])slot=game.active[side];
     if(over||!D.canShift(game,side,slot))shift=false;
-    F.board(main,{game:display,side,localPlayers:!!local,shared:local?.phase==='result',matchHistory:matchHistory(),slot:animating?game.last.contestants[side]:slot,shift,locked:busy||!!room?.submitted,over,roomCode:room?.code,
+    F.board(main,{game:display,beforeImpact,side,localPlayers:!!local,shared:local?.phase==='result',matchHistory:beforeImpact&&local?[...pastRounds,S.historyRound({...display,last:null,log:display.log.filter(e=>e.turn<display.last.turn)})]:matchHistory(),slot:animating?game.last.contestants[side]:slot,shift,locked:busy||!!room?.submitted,over,roomCode:room?.code,
       label:local?(local.phase==='result'?'ターン'+game.last.turn+' 結果':'1台で対戦'):mode==='hard'?'ハード':'ふつう',wonByLeave:room?.wonByLeave,submitted:room?.submitted,rematchPending:room?.rematchPending,feedback:notice,animating},{
       pick:i=>{if(!busy&&game.hp[side][i]){slot=slot===i?game.active[side]:i;battle();}},
       next:localNext,change:()=>{shift=!shift;battle();},act,explain:openDialog,quit:confirmExit,rematch,finish:async()=>{if(await leave())home();}
     });
   }
-  function battleSideName(s){return local?playerName(s):s===side?'自分':'相手';}
-  function showHits(e,battleGame,playerSide){
-    for(const s of [0,1]){
-      const node=$('fighter-'+s),guard=e.actions[s].stance==='guard';
-      node.classList.add(guard?'bracing':'striking');
-      if(!guard&&D.affinity(battleGame.teams[s][e.contestants[s]],e.field,battleGame.rules).bonus)node.classList.add('charged-hit');
-      if(e.damage[s]){
-        const hit=document.createElement('span');
-        hit.className='hit-number'+(s===playerSide?' enemy':'');hit.textContent='−'+e.damage[s];node.append(hit);
-        node.classList.add('takes-hit');
-      }
-    }
-  }
-  function strike(e){
-    showHits(e,game,side);
-    const change=e.collision?'両者が地層変更。地層はそのまま。':e.prioritySide!=null?battleSideName(e.prioritySide)+'の「通常」で地層変更が通った。':'';
-    ann(change+'ターン'+e.turn+'。'+battleSideName(side)+'に'+e.damage[side]+'、'+battleSideName(1-side)+'に'+e.damage[1-side]+'ダメージ。');
+  function showLoss(sideIndex,loss,viewer){
+    if(!loss)return;
+    const fighter=$('fighter-'+sideIndex),hit=document.createElement('span');
+    hit.className='hit-number'+(sideIndex===viewer?' enemy':'');
+    hit.textContent='−'+loss;
+    fighter.append(hit);
+    fighter.classList.add('takes-hit');
   }
   function eventBanner(arena,title,subtitle=''){
     const tag=document.createElement('b');
@@ -405,53 +395,82 @@
     }
     arena.append(tag);
   }
-  const boundaryTiming={approach:1650,impact:1750};
-  const collisionHoldMs=2600;
+  const actionHoldMs=1550;
+  async function playExchange(duel,viewer,localPlayers,render,finish){
+    const gen=generation,e=duel.last,order=[viewer,1-viewer];
+    const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+    // The duel is already resolved. Only the displayed HP follows the reveals.
+    const hp=duel.hp.map((row,s)=>row.map((h,i)=>i===e.contestants[s]?h+e.damage[s]:h));
+    const draw=()=>render({...duel,hp,active:e.contestants});
+    const attackLoss=e.damage.map((loss,s)=>Math.min(loss,e.attackDamage[s]));
+    const crossed=e.boundaries.length>0;
+    if(crossed||e.collision){
+      draw();
+      const arena=$('arena');
+      if(crossed){
+        const names=e.boundaries.map(b=>F.boundaryNames[b]+'境界絶滅').join('・');
+        arena.classList.add('changing-field','boundary-event','boundary-approach');
+        const title=e.prioritySide!=null?(localPlayers?playerName(e.prioritySide):e.prioritySide===viewer?'自分':'相手')+'の通常が優先':'境界を通過';
+        eventBanner(arena,title,names);
+        ann(title+'。'+names);
+      }else{
+        arena.classList.add('field-collision');
+        const rift=document.createElement('div');
+        rift.className='collision-rift';rift.setAttribute('aria-hidden','true');
+        rift.innerHTML='<i></i><i></i><b></b>';arena.append(rift);
+        eventBanner(arena,'両者が地層変更！',S.field(e.field).name+'のまま');
+        ann('両者が地層変更。地層はそのまま。');
+      }
+      await pause(crossed?1650:2600);
+      if(gen!==generation)return;
+    }
+    for(const actor of order){
+      const target=1-actor,guard=e.actions[actor].stance==='guard';
+      hp[target][e.contestants[target]]-=attackLoss[target];
+      draw();
+      const arena=$('arena'),fighter=$('fighter-'+actor);
+      // Only sweep the old background once, when the new field is first shown.
+      if(!crossed&&actor===viewer&&e.field!==e.fieldBefore){
+        arena.classList.add('changing-field');
+        eventBanner(arena,'地層変更！');
+      }else arena.querySelector('.previous-scene')?.remove();
+      fighter.classList.add(guard?'bracing':'striking');
+      if(!guard){
+        if(D.affinity(duel.teams[actor][e.contestants[actor]],e.field,duel.rules).bonus)fighter.classList.add('charged-hit');
+        if(e.actions[target].stance==='guard')$('fighter-'+target).classList.add('bracing');
+        showLoss(target,attackLoss[target],viewer);
+      }
+      arena.insertAdjacentHTML('beforebegin',F.actionReadout(duel,e,actor,viewer,localPlayers));
+      ann(arena.previousElementSibling.innerText);
+      await pause(actionHoldMs);
+      if(gen!==generation)return;
+    }
+    if(e.extinction){
+      render({...duel,active:e.contestants});
+      const arena=$('arena');
+      arena.classList.add('boundary-event','boundary-impact','mass-extinction');
+      const summary=F.shockSummary(e,viewer,localPlayers);
+      eventBanner(arena,'絶滅ショック！',summary);
+      for(const s of order)showLoss(s,e.damage[s]-attackLoss[s],viewer);
+      ann('絶滅ショック。'+summary);
+      await pause(1750);
+      if(gen!==generation)return;
+    }
+    if(D.needsSudden(duel)&&duel.hp.every(team=>team.every(h=>h===0))){
+      render({...duel,active:e.contestants},false);
+      await pause(1500);
+      if(gen!==generation)return;
+    }
+    finish();
+  }
   function impact(){
-    const e=game.last,gen=generation;
     if(dialog.open&&dialog.querySelector('.timeline-popup,.turn-result,.match-history'))dialog.close();
     busy=true;animating=true;
-    const finish=()=>{if(gen!==generation)return;busy=false;animating=false;if(local){battle();return;}if(D.needsSudden(game)&&(!room||room.phase==='sudden'))showSudden();else battle();};
-    const crossing=e.boundaries.length>0;
-    const priority=e.prioritySide!=null?battleSideName(e.prioritySide)+'の「通常」で地層変更！':'';
-    if(crossing){
-      const boundaryNames=e.boundaries.map(b=>F.boundaryNames[b]).join('・')+'境界絶滅';
-      // Keep both contestants and their pre-hit HP on screen until the reveal.
-      const hp=game.hp.map((row,s)=>row.map((h,i)=>i===e.contestants[s]?h+e.damage[s]:h));
-      battle({...game,hp,active:e.contestants});
-      const arena=$('arena');
-      arena.classList.add('changing-field','boundary-event','boundary-approach');
-      eventBanner(arena,priority||'境界を通過',boundaryNames);
-      ann((priority?priority+'。':'')+e.boundaries.map(b=>F.boundaryNames[b]+'境界絶滅').join('、')+'を通過。');
-
-      setTimeout(()=>{
-        if(gen!==generation)return;
-        battle({...game,active:e.contestants});
-        const arena=$('arena');
-        arena.classList.add('boundary-event','boundary-impact');
-        if(e.extinction)arena.classList.add('mass-extinction');
-        const subtitle=e.extinction?F.shockSummary(e,side,!!local):boundaryNames;
-        eventBanner(arena,e.extinction?'絶滅ショック！':'地層変更！',subtitle);
-        strike(e);
-        if(e.extinction)ann('絶滅ショック！　'+subtitle+'。'+$('live').textContent);
-
-        setTimeout(finish,boundaryTiming.impact);
-      },boundaryTiming.approach);
-      return;
-    }
-    battle();
-    const arena=$('arena');
-    if(e.field!==e.fieldBefore)arena.classList.add('changing-field');
-    if(e.collision){
-      arena.classList.add('field-collision');
-      const rift=document.createElement('div');rift.className='collision-rift';rift.setAttribute('aria-hidden','true');
-      rift.innerHTML='<i></i><i></i><b></b>';arena.append(rift);
-      eventBanner(arena,'両者が地層変更！',S.field(e.field).name+'のまま');
-    }else if(e.shifts.length)eventBanner(arena,priority||'地層変更！');
-    strike(e);
-
-    const reduced=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
-    setTimeout(finish,e.collision?collisionHoldMs:priority||game.winner==='draw'?1500:reduced?120:820);
+    playExchange(game,side,!!local,(view,beforeImpact=true)=>battle(view,beforeImpact),()=>{
+      busy=false;animating=false;
+      if(!local&&D.needsSudden(game)&&(!room||room.phase==='sudden'))showSudden();
+      else battle();
+    });
   }
   async function act(stance){
     const action={slot,stance,shift};
