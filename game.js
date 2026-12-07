@@ -90,8 +90,7 @@
       const lead=duel.teams[0][0],destination=S.field(D.homeField(lead,field)).name;
       if(done){
         const hit=duel.last;
-        const base=duel.rules.baseAttack+duel.rules.rushBonus;
-        prompt(5,R.cards[lead].name+'は'+destination+'で、猛攻'+base+'＋地層ボーナス'+(hit.power[0]-base)+'＝'+hit.attackDamage[1]+'ダメージ！');
+        prompt(5,R.cards[lead].name+'は'+destination+'が得意。猛攻で'+Math.min(hit.attackDamage[1],hit.damage[1])+'ダメージ！');
       }else if(first)prompt(3,'「通常」で攻撃しよう。地層ゲージが1つたまる。');
       else prompt(4,changing?'次は「猛攻」！　得意な地層で攻撃しよう。':'地層ゲージが満タン！　金色の「地層変更」で、'+destination+'を選ぼう。');
       F.board(stage,{game:duel,side:0,slot:0,shift:changing,locked:done,animating:done,label:'模擬戦',
@@ -383,7 +382,7 @@
     const fighter=$('fighter-'+sideIndex),hit=document.createElement('span');
     hit.className='hit-number'+(sideIndex===viewer?' enemy':'');
     hit.textContent='−'+loss;
-    fighter.append(hit);
+    fighter.querySelector('.fighter-body').append(hit);
     fighter.classList.add('takes-hit');
   }
   function eventBanner(arena,title,subtitle=''){
@@ -395,7 +394,7 @@
     }
     arena.append(tag);
   }
-  const actionHoldMs=1550;
+  const actionHoldMs=3500;
   async function playExchange(duel,viewer,localPlayers,render,finish){
     const gen=generation,e=duel.last,order=[viewer,1-viewer];
     const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -404,24 +403,33 @@
     const draw=()=>render({...duel,hp,active:e.contestants});
     const attackLoss=e.damage.map((loss,s)=>Math.min(loss,e.attackDamage[s]));
     const crossed=e.boundaries.length>0;
-    if(crossed||e.collision){
+    const changed=e.field!==e.fieldBefore;
+    if(changed||e.collision){
       draw();
       const arena=$('arena');
+      if(changed){
+        arena.insertAdjacentHTML('afterbegin',F.scenery(S.field(e.fieldBefore),true));
+        arena.classList.add('changing-field');
+      }
       if(crossed){
         const names=e.boundaries.map(b=>F.boundaryNames[b]+'境界絶滅').join('・');
-        arena.classList.add('changing-field','boundary-event','boundary-approach');
+        arena.classList.add('boundary-event','boundary-approach');
         const title=e.prioritySide!=null?(localPlayers?playerName(e.prioritySide):e.prioritySide===viewer?'自分':'相手')+'の通常が優先':'境界を通過';
         eventBanner(arena,title,names);
         ann(title+'。'+names);
-      }else{
+      }else if(e.collision){
         arena.classList.add('field-collision');
         const rift=document.createElement('div');
         rift.className='collision-rift';rift.setAttribute('aria-hidden','true');
         rift.innerHTML='<i></i><i></i><b></b>';arena.append(rift);
         eventBanner(arena,'両者が地層変更！',S.field(e.field).name+'のまま');
         ann('両者が地層変更。地層はそのまま。');
+      }else{
+        arena.classList.add('field-arrival');
+        eventBanner(arena,'地層変更！');
+        ann('地層変更。'+S.field(e.field).name);
       }
-      await pause(crossed?1650:2600);
+      await pause(e.collision?2600:crossed?1650:1200);
       if(gen!==generation)return;
     }
     for(const actor of order){
@@ -429,19 +437,14 @@
       hp[target][e.contestants[target]]-=attackLoss[target];
       draw();
       const arena=$('arena'),fighter=$('fighter-'+actor);
-      // Only sweep the old background once, when the new field is first shown.
-      if(!crossed&&actor===viewer&&e.field!==e.fieldBefore){
-        arena.classList.add('changing-field');
-        eventBanner(arena,'地層変更！');
-      }else arena.querySelector('.previous-scene')?.remove();
       fighter.classList.add(guard?'bracing':'striking');
       if(!guard){
         if(D.affinity(duel.teams[actor][e.contestants[actor]],e.field,duel.rules).bonus)fighter.classList.add('charged-hit');
         if(e.actions[target].stance==='guard')$('fighter-'+target).classList.add('bracing');
         showLoss(target,attackLoss[target],viewer);
       }
-      arena.insertAdjacentHTML('beforebegin',F.actionReadout(duel,e,actor,viewer,localPlayers));
-      ann(arena.previousElementSibling.innerText);
+      arena.insertAdjacentHTML('beforeend',F.actionReadout(duel,e,actor,viewer,localPlayers,true));
+      ann(arena.lastElementChild.innerText);
       await pause(actionHoldMs);
       if(gen!==generation)return;
     }
@@ -453,7 +456,7 @@
       eventBanner(arena,'絶滅ショック！',summary);
       for(const s of order)showLoss(s,e.damage[s]-attackLoss[s],viewer);
       ann('絶滅ショック。'+summary);
-      await pause(1750);
+      await pause(actionHoldMs);
       if(gen!==generation)return;
     }
     if(D.needsSudden(duel)&&duel.hp.every(team=>team.every(h=>h===0))){

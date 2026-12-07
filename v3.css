@@ -201,15 +201,15 @@ img[data-portrait=trilobite]{rotate:-29deg}
 .board2 .takes-hit:after{content:"";position:absolute;left:50%;top:48%;width:60px;height:60px;z-index:2;background:#ffe9a5;clip-path:polygon(50% 0,56% 37%,90% 10%,66% 44%,100% 52%,65% 57%,84% 86%,55% 68%,47% 100%,43% 65%,7% 82%,36% 55%,0 47%,37% 43%,18% 14%,44% 36%);animation:impact-spark .62s both}
 @keyframes impact-spark{0%,42%{opacity:0;transform:translate(-50%,-50%) scale(.2)}53%{opacity:.96;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.4)}}
 .board2 .hit-number{
-  z-index:5;pointer-events:none;padding:1px 7px;border-radius:5px;
-  background:#271d2c;color:white;line-height:1.1;font-variant-numeric:tabular-nums;
-  text-shadow:none;-webkit-text-stroke:0;transform:translateX(-50%);
-  animation:hit-readout 1.55s both;
+  z-index:5;pointer-events:none;
+  background:transparent;color:white;line-height:1.1;font-variant-numeric:tabular-nums;
+  -webkit-text-stroke:3px #211924;paint-order:stroke fill;
+  text-shadow:0 2px 2px #211924;transform:translateX(-50%);
+  animation:hit-readout .2s ease-out both;
 }
 @keyframes hit-readout{
   0%{opacity:1;transform:translate(-50%,4px)}
-  15%,92%{opacity:1;transform:translate(-50%,0)}
-  100%{opacity:0;transform:translate(-50%,-3px)}
+  100%{opacity:1;transform:translate(-50%,0)}
 }
 .board2 .mass-extinction:before{content:"";position:absolute;z-index:2;inset:0;pointer-events:none;background:linear-gradient(133deg,transparent 37%,#ffd5a5 38%,#ff8658 40%,transparent 42%),radial-gradient(ellipse at 50% 100%,#ff814b99,transparent 74%);animation:extinction-wave .95s both}
 @keyframes extinction-wave{0%{opacity:0;transform:translate(-25%,-35%)}32%{opacity:.8}68%{opacity:.7;transform:none}100%{opacity:0}}
@@ -1077,22 +1077,6 @@ img[data-portrait=trilobite]{rotate:-29deg}
   paint-order: stroke fill;
 }
 
-.damage-summary {
-  display: grid;
-  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
-  align-items: center;
-  gap: 8px;
-  padding: 2px 9px;
-  background: #252331;
-  color: #faf5ef;
-  font-size: 12px;
-  line-height: 1.2;
-}
-.damage-summary small { color: #ded6e4; font-size: 11px; }
-.damage-recipient { display: flex; align-items: baseline; gap: 5px; min-width: 0; }
-.damage-recipient:last-child { justify-content: flex-end; text-align: right; }
-.damage-recipient span { overflow-wrap: anywhere; }
-.damage-recipient b { font: 800 20px/1.1 var(--mono); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) {
   .board2 .battle-pop { display: block; animation: none; }
   .board2 .striking .fighter-body, .board2 .fighter .actor { animation: none; }
@@ -1104,7 +1088,6 @@ img[data-portrait=trilobite]{rotate:-29deg}
   align-items: center;
   gap: 2px 10px;
   padding: 5px 10px;
-  background: #282434;
   color: #faf6ed;
   line-height: 1.18;
 }
@@ -1113,5 +1096,29 @@ img[data-portrait=trilobite]{rotate:-29deg}
 .readout-total small { margin-left: 3px; font: 700 12px/1 var(--jp); }
 .readout-parts { grid-column: 1/-1; display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12px; color: #e1d9e6; }
 .turn-result .action-readout { border-radius: 4px; }
+.arena > .live-readout {
+  position: absolute;
+  z-index: 4;
+  top: 4px;
+  right: clamp(6px,1.3vw,16px);
+  max-width: 49%;
+  display: grid;
+  grid-template-columns: 1fr;
+  padding: 0;
+  text-align: right;
+  pointer-events: none;
+  -webkit-text-stroke: 2px #211924;
+  paint-order: stroke fill;
+  text-shadow: 0 1px 2px #211924;
+}
+.live-readout .readout-parts { justify-content: flex-end; color: white; }
+.live-readout .readout-parts span { white-space: nowrap; }
+.board2 .fighter-body > .hit-number { top: 10%; white-space: nowrap; }
+.board2 .field-arrival .battle-pop { display: block; animation: none; }
+@media (max-width: 600px) {
+  .board2 .field-label { flex-direction: column; align-items: flex-start; gap: 0; }
+  .live-readout > strong { font-size: 12px; }
+  .live-readout .readout-parts { font-size: 11px; gap: 1px 6px; }
+}
 
 .shared-side .turn-loss-amount { font: 800 20px/1.1 var(--mono); }

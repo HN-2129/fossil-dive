@@ -345,7 +345,7 @@
       return sideName(s,side,localPlayers)+(changed?'（地層変更）':'')+(hpLost?' −'+hpLost:' 0');
     }).join(' ／ ');
   }
-  function actionReadout(g,e,actor,side,localPlayers){
+  function actionReadout(g,e,actor,side,localPlayers,live=false){
     const target=1-actor,move=e.actions[actor].stance,guard=move==='guard';
     const id=g.teams[actor][e.contestants[actor]],name=R.cards[id].name;
     const damage=Math.min(e.damage[target],e.attackDamage[target]);
@@ -358,13 +358,13 @@
       if(e.swapped[actor])parts.push('交代で半減');
       if(e.actions[target].stance==='guard')parts.push('守るで軽減');
       if(damage<e.attackDamage[target])parts.push('残りHPまで');
-      if(e.hpAfter){
+      if(!live&&e.hpAfter){
         const before=e.hpAfter[target][e.contestants[target]]+e.damage[target];
         parts.push(R.cards[g.teams[target][e.contestants[target]]].name+' HP '+before+' → '+(before-damage));
       }
     }
-    return '<div class="action-readout" data-actor="'+actor+'"><strong>'+title+'</strong>'+
-      (guard?'<b class="readout-total">防御</b>':'<b class="readout-total">'+damage+'<small>ダメージ</small></b>')+
+    return '<div class="action-readout'+(live?' live-readout':'')+'" data-actor="'+actor+'"><strong>'+title+'</strong>'+
+      (guard?(live?'':'<b class="readout-total">防御</b>'):'<b class="readout-total">'+damage+'<small>ダメージ</small></b>')+
       (parts.length?'<small class="readout-parts">'+parts.map(part=>'<span>'+part+'</span>').join('')+'</small>':'')+'</div>';
   }
   function turnResult(g,e,side,localPlayers=false){
@@ -407,15 +407,6 @@
     }).join('');
     return '<div class="rival-strip"><div class="rival-gauge'+(gauge===max?' gauge-full':'')+'" aria-label="相手の地層ゲージ '+gauge+'/'+max+'"><span>相手の<wbr><span class="unit">地層ゲージ</span></span><b>'+gaugePips(gauge,max)+'<span>'+gauge+'/'+max+'</span></b></div>'+
       '<div class="rival-roster"><span class="rival-title">判明した相手</span><div class="rival-cards" role="group" aria-label="登場した相手のカード">'+cards+'</div></div></div>';
-  }
-  function damageSummary(g,side){
-    const event=g.last;
-    const amount=s=>{
-      const card=R.cards[g.teams[s][event.contestants[s]]];
-      const loss=event.damage[s];
-      return '<span class="damage-recipient"><span>'+(card?.name||'？')+'</span><b>'+(loss?'−'+loss:'0')+'</b></span>';
-    };
-    return '<div class="damage-summary">'+amount(side)+'<small>T'+event.turn+' 被ダメージ</small>'+amount(1-side)+'</div>';
   }
   function sharedResults(g){
     const event=g.last;
@@ -492,10 +483,9 @@
     const previousLog=localPlayers?root.querySelector('.local-log'):null;
     root.innerHTML='<div class="battle-top"><h2>'+battleTitle+'</h2>'+matchTools(animating)+'</div>'+
       '<section class="arena-frame board2"><div class="scoreboard">'+header(g,side,shown[side],localPlayers?playerName(side):'自分',false)+round+header(g,other,shown[other],localPlayers?playerName(other):roomCode?'相手':'CPU',true)+'</div>'+damageBoard+
-      (r&&!beforeImpact&&!shared?damageSummary(g,side):'')+(shared?(beforeImpact?'':sharedResults(g)):opponentCards(g,other,shown[other]))+
+      (shared?(beforeImpact?'':sharedResults(g)):opponentCards(g,other,shown[other]))+
       (prev?'<div class="field-change-result">'+fieldRoute(prev,f,true)+'</div>':'')+
       '<div class="arena" id="arena" data-period="'+f.period+'" data-environment="'+f.habitat+'">'+scenery(f)+
-      (animating&&prev?scenery(prev,true):'')+
       '<div class="field-label"><div class="field-kicker"><i></i><b>'+f.era+'</b></div><h2><span>'+f.name+'</span></h2></div>'+
       fighter(g,side,shown[side],true,f,animating)+fighter(g,other,shown[other],false,f,animating)+(doubleKO?'<div class="sudden-next" role="status">'+winText+'</div>':over&&!animating?'<div class="callout"><strong>'+winText+'</strong></div>':'')+'</div><div class="fighter-identity">'+captions+'</div></section>'+
       '<div class="strata-team'+(cards?'':' finished')+'">'+map.compact+cards+'</div>'+
@@ -561,5 +551,5 @@
       root.querySelector('#shift').onclick=change;
     }
   }
-  window.BrawlFront={actionReadout,selectionPrompts,draft,chooseFossil,board,localHistory,timeText,sizes,briefEra,boundaryNames,fossilMarks,shockSummary};
+  window.BrawlFront={actionReadout,scenery,selectionPrompts,draft,chooseFossil,board,localHistory,timeText,sizes,briefEra,boundaryNames,fossilMarks,shockSummary};
 })();
